@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Keep the English route and the versioned module map in sync with the Thai entry."""
+import argparse
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+TRANSLATIONS = {
+    '<html lang="th">': '<html lang="en">',
+    'ดูประชากรตามทะเบียนบ้านรายเดือนของประเทศไทย จังหวัด และอำเภอ แยกตามอายุ':
+        'Explore monthly registered population by age for Thailand, its provinces and districts.',
+    'content="https://montri-th.github.io/population/"': 'content="https://montri-th.github.io/population/en/"',
+    'ข้ามไปยังข้อมูล': 'Skip to data',
+    'href="en/" id="language" hreflang="en" lang="en" aria-label="English">EN':
+        'href="./" id="language" hreflang="th" lang="th" aria-label="ภาษาไทย">TH',
+    'aria-label="สลับธีม"': 'aria-label="Toggle theme"',
+    'ประชากรในทะเบียน</p>': 'Registered population</p>',
+    'นับตามที่อยู่ในทะเบียนบ้าน ไม่ใช่คนที่อาศัยอยู่จริง':
+        'Counts follow house registration addresses, which may differ from where people live.',
+    'ตัวกรองประชากร': 'Population filters',
+    'ตัวชี้วัด</span>': 'Measure</span>',
+    'ดูบนแผนที่': 'Map view',
+    'จำนวนเดือนล่าสุด': 'Latest count',
+    'ผลต่างระหว่างเดือน': 'Monthly change',
+    'จังหวัด</span>': 'Province</span>',
+    'เขต / อำเภอ</span>': 'District</span>',
+    'เดือนต้น': 'Start month',
+    'เดือนปลาย': 'End month',
+    'แผนที่รายจังหวัด': 'Province map',
+    'ดูทั้งประเทศ': 'View Thailand',
+    'เปิดขอบเขตแผนที่ไม่ได้ ดูค่าได้จากตารางแผนที่': 'Map outlines could not load. The map table still has the values.',
+    'ลองโหลดแผนที่อีกครั้ง': 'Retry map',
+    'เลือกพื้นที่จากแผนที่ ตัวเลือกด้านบน หรือตารางแผนที่': 'Select an area on the map, in the filters or in the map table.',
+    'ดูตารางแผนที่': 'View map table',
+    'พื้นที่</th>': 'Area</th>',
+    'ค่า</th>': 'Value</th>',
+    'ประเทศไทย</h2>': 'Thailand</h2>',
+    'แนวโน้มรายเดือน': 'Monthly trend',
+    'วิธีนับ</a>': 'Method</a>',
+    'เกี่ยวกับเดโม': 'About the demo',
+    'เว็บ Population': 'Population website',
+    'กำลังโหลดข้อมูล': 'Loading data',
+    'กำลังอ่านข้อมูลประชากรในทะเบียน': 'Reading registered population',
+    'ลองโหลดใหม่': 'Reload',
+    'รายละเอียดเพื่อแจ้งปัญหา': 'Troubleshooting details',
+    'เปิด JavaScript เพื่อใช้แผนที่และกราฟประชากร': 'Enable JavaScript to use the population map and charts.',
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    th_path, en_path = ROOT / 'index.html', ROOT / 'en/index.html'
+    original = th_path.read_text()
+    release = re.search(r'js/app\.js\?v=([0-9]{8}-r\d+)', original)[1]
+    imports = {f'./{p.relative_to(ROOT).as_posix()}': f'./{p.relative_to(ROOT).as_posix()}?v={release}'
+               for p in sorted((ROOT / 'js').rglob('*.js'))}
+    mapping = json.dumps({'imports': imports}, indent=2)
+    thai = re.sub(r'(<script type="importmap">).*?(</script>)', fr'\1\n{mapping}\n  \2', original, flags=re.S)
+    english = thai.replace('<head>', '<head>\n  <base href="../">')
+    first_script = '  <script src="js/shell/launch.js'
+    english = english.replace(first_script, f'  <script src="js/locale.js?v={release}"></script>\n' + first_script)
+    for source, target in TRANSLATIONS.items():
+        english = english.replace(source, target)
+    english = english.replace('id="language" hreflang="en"', 'id="language" hreflang="th"')
+    if args.check:
+        if original != thai or en_path.read_text() != english:
+            raise SystemExit('The module imports or English page need to be regenerated')
+    else:
+        th_path.write_text(thai)
+        en_path.write_text(english)
+
+
+if __name__ == '__main__':
+    main()

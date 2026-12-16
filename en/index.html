@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="citymeter:languages" content="th en">
+  <meta name="description" content="Explore monthly registered population by age for Thailand, its provinces and districts.">
+  <meta name="theme-color" content="#F6F7F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#11191D" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Population · CityMETER">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://montri-th.github.io/population/en/">
+  <link rel="alternate" hreflang="th" href="https://montri-th.github.io/population/">
+  <link rel="alternate" hreflang="en" href="https://montri-th.github.io/population/en/">
+  <title>Population · CityMETER</title>
+  <link rel="icon" href="assets/icons/icon-portfolio-32.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="assets/lds/build-kit/fonts.css?v=20261217-r1">
+  <link rel="stylesheet" href="assets/theme.css?v=20261217-r1">
+  <link rel="stylesheet" href="navigation.css?v=20261217-r1">
+  <link rel="stylesheet" href="trend.css?v=20261217-r1">
+  <link rel="stylesheet" href="styles.css?v=20261217-r1">
+  <script src="js/locale.js?v=20261217-r1"></script>
+  <script src="js/shell/launch.js?v=20261217-r1" data-public="https://montri-th.github.io/population/" data-name="Population" data-theme-key="citymeter-population-theme" data-reading="ข้อมูลประชากรในทะเบียน" data-reading-en="registered population" data-boundary="ขอบเขตจังหวัดและอำเภอ" data-boundary-en="province and district outlines"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "./js/app.js": "./js/app.js?v=20261217-r1",
+    "./js/data.js": "./js/data.js?v=20261217-r1",
+    "./js/lang-en.js": "./js/lang-en.js?v=20261217-r1",
+    "./js/locale.js": "./js/locale.js?v=20261217-r1",
+    "./js/map.js": "./js/map.js?v=20261217-r1",
+    "./js/scales.js": "./js/scales.js?v=20261217-r1",
+    "./js/shell/area-path.js": "./js/shell/area-path.js?v=20261217-r1",
+    "./js/shell/breadcrumb.js": "./js/shell/breadcrumb.js?v=20261217-r1",
+    "./js/shell/building-join.js": "./js/shell/building-join.js?v=20261217-r1",
+    "./js/shell/building-units.js": "./js/shell/building-units.js?v=20261217-r1",
+    "./js/shell/camera.js": "./js/shell/camera.js?v=20261217-r1",
+    "./js/shell/datasets.js": "./js/shell/datasets.js?v=20261217-r1",
+    "./js/shell/geometry.js": "./js/shell/geometry.js?v=20261217-r1",
+    "./js/shell/header.js": "./js/shell/header.js?v=20261217-r1",
+    "./js/shell/i18n.js": "./js/shell/i18n.js?v=20261217-r1",
+    "./js/shell/launch.js": "./js/shell/launch.js?v=20261217-r1",
+    "./js/shell/map-style.js": "./js/shell/map-style.js?v=20261217-r1",
+    "./js/shell/maplibre-guard.js": "./js/shell/maplibre-guard.js?v=20261217-r1",
+    "./js/shell/mvt.js": "./js/shell/mvt.js?v=20261217-r1",
+    "./js/shell/navigation.js": "./js/shell/navigation.js?v=20261217-r1",
+    "./js/shell/terrain.js": "./js/shell/terrain.js?v=20261217-r1",
+    "./js/shell/title.js": "./js/shell/title.js?v=20261217-r1",
+    "./js/shell/trend.js": "./js/shell/trend.js?v=20261217-r1",
+    "./js/shell/url.js": "./js/shell/url.js?v=20261217-r1",
+    "./js/shell/vendors.js": "./js/shell/vendors.js?v=20261217-r1",
+    "./js/shell/venue-xray.js": "./js/shell/venue-xray.js?v=20261217-r1",
+    "./js/trend-view.js": "./js/trend-view.js?v=20261217-r1"
+  }
+}
+  </script>
+  <script type="module" data-entry src="js/app.js?v=20261217-r1"></script>
+</head>
+<body>
+  <a class="population-skip" href="#main">Skip to data</a>
+  <header class="topbar">
+    <a class="brand" href="https://landometer.com/v3/citymeter">
+      <img src="assets/icons/icon-portfolio-32.png" width="24" height="24" alt="">
+      <span>CityMETER</span>
+    </a>
+    <span class="header-separator" aria-hidden="true">/</span>
+    <span class="product-name">Population</span>
+    <div class="page-utilities">
+      <a href="./" id="language" hreflang="th" lang="th" aria-label="ภาษาไทย">TH</a>
+      <button id="theme" type="button" aria-pressed="false" aria-label="Toggle theme"><span aria-hidden="true">◐</span></button>
+    </div>
+  </header>
+
+  <section id="launch-status" role="status" aria-live="polite" aria-busy="true" aria-labelledby="launch-title">
+    <h2 id="launch-title">Loading data</h2>
+    <p id="launch-message">กำลังอ่านข้อมูลRegistered population</p>
+    <a id="launch-public" href="https://montri-th.github.io/population/">https://montri-th.github.io/population/</a>
+    <button id="launch-retry" type="button" hidden>Reload</button>
+    <details id="launch-debug" hidden><summary>Troubleshooting details</summary><pre id="launch-diagnostics"></pre></details>
+  </section>
+  <main id="main" class="page" tabindex="-1">
+    <div class="intro">
+      <div>
+        <p class="intro-title">Registered population</p>
+        <h1 id="dataset-title">Population</h1>
+      </div>
+      <p class="definition">Counts follow house registration addresses, which may differ from where people live.</p>
+    </div>
+
+    <div class="filters" role="group" aria-label="Population filters">
+      <label><span>Measure</span><select id="measure"></select></label>
+      <label><span>Map view</span><select id="mode">
+        <option value="count">Latest count</option>
+        <option value="change">Monthly change</option>
+      </select></label>
+      <label><span>Province</span><select id="province"></select></label>
+      <label id="district-label" hidden><span>District</span><select id="district"></select></label>
+      <div id="months" hidden>
+        <label><span>Start month</span><select id="from"></select></label>
+        <label><span>End month</span><select id="to"></select></label>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <section class="card map-card" aria-labelledby="map-heading">
+        <header class="card-header">
+          <div><h2 id="map-heading">Province map</h2><p id="map-period"></p></div>
+          <button id="up" type="button" hidden>View Thailand</button>
+        </header>
+        <div class="map-frame">
+          <svg id="map" role="img" aria-labelledby="map-heading" aria-describedby="map-instruction"></svg>
+          <output id="map-hover" aria-hidden="true"></output>
+          <p id="map-status" role="status"></p>
+          <p id="map-failure" hidden>Map outlines could not load. The map table still has the values.</p>
+        </div>
+        <button id="retry-map" type="button" hidden>Retry map</button>
+        <p id="map-instruction">Select an area on the map, in the filters or in the map table.</p>
+        <div id="map-legend" class="map-legend" hidden>
+          <p id="legend-unit"></p>
+          <div id="ramp" aria-hidden="true"></div>
+          <div class="ramp-labels"><span id="ramp-label-start"></span><span id="ramp-label-mid"></span><span id="ramp-label-end"></span></div>
+          <ul id="state-legend"></ul>
+        </div>
+        <details id="map-table" hidden>
+          <summary>View map table</summary>
+          <table>
+            <caption id="map-table-caption"></caption>
+            <thead><tr><th scope="col">Area</th><th scope="col">Value</th></tr></thead>
+            <tbody id="map-rows"></tbody>
+          </table>
+        </details>
+      </section>
+
+      <section class="card area-card" aria-labelledby="area-name">
+        <header class="card-header">
+          <div><p id="where"></p><h2 id="area-name" tabindex="-1">Thailand</h2></div>
+          <p id="headline-period"></p>
+        </header>
+        <p id="headline-measure" class="metric-label"></p>
+        <p class="headline"><strong id="headline-value"></strong> <span id="headline-unit"></span></p>
+        <p id="headline-state"></p>
+
+        <section class="series" aria-labelledby="trend-heading">
+          <h3 id="trend-heading">Monthly trend</h3>
+          <div id="chart-body"></div>
+        </section>
+        <p id="source-line" class="trend-source"><span></span> · <a href="DATA_METHOD.md">Method</a></p>
+      </section>
+    </div>
+  </main>
+
+  <footer><a href="PRODUCT_STATEMENT.md">About the demo</a><a id="help-public-site" href="https://montri-th.github.io/population/">Population website</a></footer>
+  <noscript>Enable JavaScript to use the population map and charts.</noscript>
+</body>
+</html>

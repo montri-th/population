@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {MEASURES, packMeasure} from '../js/trend-view.js';
+import {isMeasured} from '../js/shell/trend.js';
+
+const [administrativearea, hub, hospital] = process.argv.slice(2);
+if (!administrativearea || !hub || !hospital) {
+  throw new Error('Usage: node scripts/check-population.mjs <administrativearea> <CityMETER> <hospital>');
+}
+const {checkTrend} = await import(pathToFileURL(resolve(hub, 'scripts/check-trend.mjs')));
+const read = path => JSON.parse(readFileSync(new URL(`../data/${path}`, import.meta.url)));
+const latest = read('latest.json'), index = read('areas.json');
+const areas = new Set(Object.keys(index.names));
+const sha256 = raw => createHash('sha256').update(raw).digest('hex');
+const gitFile = (repo, commit, path) => execFileSync('git', ['-C', repo, 'show', `${commit}:${path}`],
+  {maxBuffer: 10 * 1024 * 1024});
+const columns = Object.fromEntries(MEASURES.map(([id]) => [id, new Map()]));
+const districts = a => a.includes('/D/');
+const provinces = [...areas].filter(a => a !== 'TH' && !districts(a));
+const sourcePath = 'data/trend/population-pack';
+const freshCount = {};
+let documents = 0, points = 0;
+assert.equal(Object.keys(latest.packSha256).length, provinces.length + 1);
+
+for (const code of ['TH', ...provinces]) {
+  const file = `${code}.json`;
+  const raw = gitFile(administrativearea, latest.sourceCommit, join(sourcePath, file));
+  assert.equal(sha256(raw), latest.packSha256[file], file);
+  const pack = JSON.parse(raw);
+  assert.equal(pack.area, code, file);
+  for (const [measure] of MEASURES) {
+    const doc = packMeasure(pack, measure);
+    assert.deepEqual(checkTrend(doc, {areas}), [], `${code} ${measure}`);
+    assert.equal(doc.time.start, latest.start);
+    assert.equal(doc.time.end, latest.period);
+    assert.equal(doc.source.retrievedAt, latest.retrievedAt[measure][code]);
+    documents++;
+    for (const [at, series] of Object.entries(doc.areas)) {
+      points += series.length;
+      const latestRows = series.filter(row => row[0] === latest.period);
+      assert.equal(latestRows.length, 1, `${code} ${at} ${measure}`);
+      const actual = latestRows[0].slice(1);
+      assert.deepEqual(actual, latest.values[measure][at], `${code} ${at} ${measure}`);
+      columns[measure].set(at, actual);
+    }
+  }
+}
+function assertSum(total, children, scope) {
+  if ([total, ...children].every(([, state]) => isMeasured(state))) {
+    assert.equal(children.reduce((sum, [n]) => sum + n, 0), total[0], scope);
+    freshCount[scope] = true;
+  }
+}
+for (const [measure, values] of Object.entries(columns)) {
+  assert.deepEqual(new Set(values.keys()), areas);
+  assert.deepEqual(new Set(Object.keys(latest.values[measure])), areas);
+  assertSum(values.get('TH'), provinces.map(code => values.get(code)), `TH ${measure}`);
+  for (const code of provinces) {
+    const children = [...values].filter(([id]) => id.startsWith(`${code}/D/`)).map(([, v]) => v);
+    assertSum(values.get(code), children, `${code} ${measure}`);
+  }
+}
+
+const nationwide = JSON.parse(gitFile(administrativearea, latest.sourceCommit, 'data/provinces.geojson'));
+assert.deepEqual(new Set(nationwide.features.map(f => f.properties.id)), new Set(provinces));
+const areaIndex = gitFile(hospital, index.sourceCommit, 'data/area-index.json');
+assert.equal(sha256(areaIndex), index.indexSha256);
+for (const code of provinces) {
+  const file = JSON.parse(gitFile(hospital, index.sourceCommit, `data/frames/${code}.json`));
+  const mapped = file.areas.features.map(f => `${code}/D/${f.properties.id}`);
+  assert.equal(mapped.length, new Set(mapped).size);
+  assert.deepEqual(new Set(mapped), new Set([...areas].filter(id => id.startsWith(`${code}/D/`))));
+}
+
+console.log(`PASS hub check-trend: ${documents} documents, ${points.toLocaleString('en-US')} points`);
+console.log(`PASS ${latest.period}: ${areas.size * MEASURES.length} latest cells; ${Object.keys(freshCount).length} parent sums; province and district geometry keys`);
