@@ -1,0 +1,10 @@
+{
+  "name": "Population · CityMETER",
+  "short_name": "Population",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "theme_color": "#F6F7F3",
+  "background_color": "#F6F7F3",
+  "icons": [{"src": "assets/icons/icon-portfolio-32.png", "sizes": "32x32", "type": "image/png"}]
+}

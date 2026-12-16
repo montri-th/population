@@ -1,0 +1,10 @@
+{
+  "name": "citymeter-population",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "python3 scripts/build-pages.py --check && node --test",
+    "check:source": "node scripts/check-population.mjs"
+  }
+}
