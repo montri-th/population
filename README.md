@@ -10,6 +10,7 @@ Serve the demo's **parent directory** over HTTP and open `/population/` or `/pop
 npm test
 python3 scripts/build-latest.py --source /path/to/administrativearea --check
 python3 scripts/build-areas.py --source /path/to/hospital --check
+python3 scripts/build-subdistricts.py --source /path/to/administrativearea --check   # needs the inputs in .cache/subdistricts
 node scripts/check-population.mjs /path/to/administrativearea /path/to/CityMETER /path/to/hospital
 node /path/to/CityMETER/scripts/check-new-demo.mjs . --family /path/to/administrativearea
 ```
