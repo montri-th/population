@@ -39,9 +39,8 @@ export function deltaBetween(series, from, to) {
   return {value, state: value === 0 ? 'measured_zero' : 'measured'};
 }
 
-export function trendBlocks(doc, at, lang, nameOf, {chip = 'all', indexed = at !== 'TH'} = {}) {
+export function trendBlocks(doc, at, lang, nameOf, {chip = 'all', indexed = at !== 'TH', compare = comparisonOf(at)} = {}) {
   if (!doc?.areas[at]) return null;
-  const compare = comparisonOf(at);
   // One series can read directly in people. For comparing different-sized areas,
   // use a common first measured month per definition, with 100 as the baseline.
   const chartDoc = {...doc, display: {...doc.display, transform: indexed ? 'index' : 'value'}};

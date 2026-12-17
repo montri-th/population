@@ -8,8 +8,8 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = {
     '<html lang="th">': '<html lang="en">',
-    'ดูประชากรตามทะเบียนบ้านรายเดือนของประเทศไทย จังหวัด และอำเภอ แยกตามอายุ':
-        'Explore monthly registered population by age for Thailand, its provinces and districts.',
+    'ดูประชากรตามทะเบียนบ้านรายเดือนของประเทศไทย จังหวัด อำเภอ และตำบล พร้อมพีระมิดอายุ-เพศ':
+        'Explore monthly registered population and age-sex pyramids for Thailand, provinces, districts and subdistricts.',
     'content="https://montri-th.github.io/population/"': 'content="https://montri-th.github.io/population/en/"',
     'ข้ามไปยังข้อมูล': 'Skip to data',
     'href="en/" id="language" hreflang="en" lang="en" aria-label="English">EN':
@@ -37,6 +37,17 @@ TRANSLATIONS = {
     'ค่า</th>': 'Value</th>',
     'ประเทศไทย</h2>': 'Thailand</h2>',
     'แนวโน้มรายเดือน': 'Monthly trend',
+    'กลับไปอำเภอ': 'Back to district',
+    'ระดับตำบลเลือกดูคนในทะเบียนรายเดือนได้ ดูช่วงอายุได้ที่พีระมิด':
+        'The subdistrict trend shows registered people. See the pyramid for age groups.',
+    'ไปยังตารางตำบล': 'Go to subdistrict table',
+    'พีระมิดอายุ-เพศ</h3>': 'Age-sex pyramid</h3>',
+    'ลองโหลดข้อมูลพื้นที่อีกครั้ง': 'Retry area data',
+    'รอบที่แสดง': 'Snapshot',
+    'รอบเปรียบเทียบ': 'Comparison snapshot',
+    'ดูเป็นตาราง': 'View as table',
+    'ตำบลในอำเภอนี้': 'Subdistricts in this district',
+    'ชื่อตำบล': 'Subdistrict',
     'วิธีนับ</a>': 'Method</a>',
     'เกี่ยวกับเดโม': 'About the demo',
     'เว็บ Population': 'Population website',

@@ -1,17 +1,19 @@
 import {LANG, registerDictionary, startTranslation} from './shell/i18n.js';
 import {installHeader} from './shell/header.js';
 import {dateLabel, periodLabel, shiftPeriod, spanLabel} from './shell/trend.js';
+import {serialize} from './shell/url.js';
 import {ENGLISH} from './lang-en.js';
-import {detailPack, json, mapFeatures, provincialSeries} from './data.js';
+import {detailPack, json, mapFeatures, phaseTwoData, provincialSeries} from './data.js';
 import {drawMap, mapScale, STATE_CLASSES} from './map.js';
 import {chipsOf, compactSeries, deltaBetween, MEASURES, noData, numberText, packMeasure,
   provinceOf, trendBlocks} from './trend-view.js';
+import {addressArea, areaNameHtml, escapeHtml as esc, pyramidHtml, registeredCount, subdistrictProvince,
+  subdistrictTable, subdistrictTrend} from './subdistrict-view.js';
 
 const THEME_KEY = 'citymeter-population-theme';
 const $ = id => document.getElementById(id);
 const lang = LANG;
 const L = (th, en) => lang === 'en' ? en : th;
-const esc = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = value => numberText(value, lang);
 const measureName = id => MEASURES.find(m => m[0] === id)[lang === 'en' ? 2 : 1];
 const stateNames = {
@@ -26,21 +28,33 @@ const rangeLabels = {'1y': L('1 ปี', '1 year'), '5y': L('5 ปี', '5 years
   '10y': L('10 ปี', '10 years'), all: L('ทั้งหมด', 'All')};
 const unit = L('คน', 'people');
 
-let latest, areaNames, provinces, districts, state;
-let mapRender = 0, panelRender = 0;
-const nameOf = id => areaNames[id][lang === 'en' ? 1 : 0];
-const atLevel = id => id === 'TH' ? L('ประเทศ', 'Country') : id.includes('/') ? L('เขต / อำเภอ', 'District') : L('จังหวัด', 'Province');
+let latest, areaNames, provinces, districts, state, version, phaseView;
+let mapRender = 0, panelRender = 0, phaseRender = 0;
+const subdistrictOf = id => subdistrictProvince(id) ? phaseView?.file.areas[id] : null;
+const nameOf = id => {
+  const area = subdistrictOf(id);
+  if (area) return (lang === 'en' && area.en) || area.th;
+  return areaNames[id]?.[lang === 'en' ? 1 : 0] ?? L('ตำบล / แขวง', 'Subdistrict');
+};
+const nameHtml = id => subdistrictOf(id) ? areaNameHtml(subdistrictOf(id), lang) : esc(nameOf(id));
+function atLevel(id) {
+  if (id === 'TH') return L('ประเทศ', 'Country');
+  if (subdistrictProvince(id)) return L('ตำบล / แขวง', 'Subdistrict');
+  return id.includes('/') ? L('เขต / อำเภอ', 'District') : L('จังหวัด', 'Province');
+}
 const sorted = ids => [...ids].sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang));
 const month = p => periodLabel(p, lang);
 const periodSummary = () => state.mode === 'change' ? spanLabel(state.from, state.to, lang) : month(latest.period, lang);
 
 function address() {
   const qs = new URLSearchParams(location.search);
-  const at = qs.get('at');
+  const requested = qs.get('at');
+  const areas = phaseView?.file.province === subdistrictProvince(requested) ? phaseView.file.areas : undefined;
+  const at = addressArea(requested, areaNames, areas);
   const measure = qs.get('m');
   const from = qs.get('from'), to = qs.get('to');
   return {
-    at: Object.hasOwn(areaNames, at) ? at : 'TH',
+    at,
     measure: MEASURES.some(([id]) => id === measure) ? measure : MEASURES[0][0],
     mode: qs.get('mode') === 'change' ? 'change' : 'count',
     from: monthOptions.includes(from) && (!monthOptions.includes(to) || from < to) ? from : shiftPeriod(latest.period, -12),
@@ -60,12 +74,14 @@ function href(next, language = lang) {
   if (next.to !== latest.period) url.searchParams.set('to', next.to);
   if (next.chip !== 'all') url.searchParams.set('range', next.chip);
   if (next.chart !== 'auto') url.searchParams.set('chart', next.chart);
+  url.search = serialize(url.searchParams);
   return url.href;
 }
 
 function writeAddress(push = false) {
   const url = new URL(href(state));
   if (lang === 'en') url.searchParams.set('lang', 'en');
+  url.search = serialize(url.searchParams);
   const next = location.pathname + url.search;
   if (next !== location.pathname + location.search) history[push ? 'pushState' : 'replaceState'](null, '', next);
   const switcher = $('language');
@@ -78,15 +94,19 @@ function writeAddress(push = false) {
 }
 
 function changeState(changes, {push = false, panel = true, map = true} = {}) {
+  const previous = state?.at;
   state = {...state, ...changes};
+  if (subdistrictProvince(state.at)) state.measure = 'population';
   writeAddress(push);
   renderControls();
   if (panel) renderPanel();
   if (map) renderMap();
+  if (state.at !== previous) renderPhaseTwo();
+  else if (changes.from || changes.to) renderSubdistrictTable();
 }
 
 function openArea(at) {
-  if (at === state.at || !Object.hasOwn(areaNames, at)) return;
+  if (at === state.at || (!Object.hasOwn(areaNames, at) && !subdistrictOf(at))) return;
   changeState({at}, {push: true});
 }
 
@@ -115,20 +135,26 @@ function renderControls() {
     $('district').replaceChildren(option(code, L('ทั้งจังหวัด', 'Whole province')),
       ...sorted(districts[code] || []).map(id => option(id, nameOf(id))));
   }
-  $('district').value = state.at;
+  const sub = subdistrictProvince(state.at);
+  const area = subdistrictOf(state.at);
+  const parent = sub ? area?.d ?? `${code}/D/${state.at.slice(-6, -2)}` : state.at;
+  $('district').value = Object.hasOwn(areaNames, parent) ? parent : code;
   $('district-label').hidden = code === 'TH';
   $('measure').value = state.measure;
+  $('measure').disabled = Boolean(sub);
+  $('subdistrict-measure-note').hidden = !sub;
   $('mode').value = state.mode;
   $('from').value = state.from;
   $('to').value = state.to;
-  $('months').hidden = state.mode !== 'change';
+  $('months').hidden = state.mode !== 'change' && !state.at.includes('/D/');
   $('map-heading').textContent = code === 'TH' ? L('แผนที่รายจังหวัด', 'Province map')
     : L(`แผนที่รายอำเภอ · ${nameOf(code)}`, `District map · ${nameOf(code)}`);
   $('map-period').textContent = periodSummary();
-  $('up').hidden = code === 'TH';
+  $('up').hidden = code === 'TH' || Boolean(sub);
+  $('subdistrict-up').hidden = !sub || !Object.hasOwn(areaNames, parent);
   $('up').textContent = state.at === code ? L('ดูทั้งประเทศ', 'View Thailand') : L('ดูทั้งจังหวัด', 'View province');
   $('where').textContent = atLevel(state.at);
-  $('area-name').textContent = nameOf(state.at);
+  $('area-name').innerHTML = nameHtml(state.at);
   document.title = `${nameOf(state.at)} · Population · CityMETER`;
 }
 
@@ -139,11 +165,21 @@ function textCell(cell, signed = false) {
 }
 
 function latestCell(id, measure) {
+  if (subdistrictProvince(id)) return registeredCount(subdistrictOf(id)?.tot.at(-1));
   const [value, state] = latest.values[measure][id];
   return {value, state};
 }
 
 function panelSource(at, id) {
+  if (subdistrictProvince(at)) {
+    const {months} = phaseView.index;
+    $('source-line').firstElementChild.innerHTML = [
+      measureName(id), L('CityMETER production · ทะเบียนราษฎร', 'CityMETER production · Civil registration'),
+      spanLabel(months.start, months.end, lang), `${atLevel(at)} · ${nameHtml(at)}`,
+    ].join(' · ');
+    $('source-line').hidden = false;
+    return;
+  }
   const code = provinceOf(at);
   const sourceDate = dateLabel(latest.retrievedAt[id][code], lang);
   const text = [
@@ -151,6 +187,7 @@ function panelSource(at, id) {
     L(`อ่าน ${sourceDate}`, `read ${sourceDate}`), L(`ขอบเขตทะเบียน ${atLevel(at)}`, `register boundary: ${atLevel(at)}`),
   ];
   $('source-line').firstElementChild.textContent = text.join(' · ');
+  $('source-line').hidden = false;
 }
 
 function panelStatus(message, retry = false) {
@@ -171,12 +208,22 @@ function panelStatus(message, retry = false) {
 async function renderPanel() {
   const ticket = ++panelRender;
   const {at, measure, chip, chart} = state;
+  const isSubdistrict = Boolean(subdistrictProvince(at));
+  const subdistrict = subdistrictOf(at);
   const cell = latestCell(at, measure);
   $('headline-period').textContent = month(latest.period);
   $('headline-measure').textContent = measureName(measure);
   $('headline-value').textContent = cell.value === null ? textCell(cell) : fmt(cell.value);
   $('headline-unit').textContent = cell.value === null ? '' : unit;
   $('headline-state').textContent = cell.state === 'measured_zero' ? stateNames.measured_zero : '';
+  if (isSubdistrict && !subdistrict) {
+    $('headline-value').textContent = '';
+    $('source-line').hidden = true;
+    const waiting = $('retry-phase').hidden;
+    panelStatus(waiting ? L('กำลังอ่านข้อมูลตำบล…', 'Loading subdistrict data…')
+      : L('กราฟรายเดือนจะแสดงเมื่อโหลดข้อมูลตำบลได้', 'The monthly trend will appear when subdistrict data loads.'));
+    return;
+  }
   panelSource(at, measure);
   const chartRoot = $('chart-body');
   const tableWasOpen = chartRoot.querySelector('details')?.open;
@@ -185,11 +232,15 @@ async function renderPanel() {
   try {
     const pack = await detailPack(provinceOf(at), latest);
     if (ticket !== panelRender) return;
-    const doc = packMeasure(pack, measure);
+    const packDoc = packMeasure(pack, measure);
+    const doc = subdistrict ? subdistrictTrend(packDoc, at, subdistrict, phaseView.index.months) : packDoc;
+    if (!doc) throw new Error('Monthly trend is unavailable');
     const available = chipsOf(doc, at);
     const effective = available.includes(chip) ? chip : 'all';
     const indexed = at !== 'TH' && chart !== 'count';
-    const blocks = trendBlocks(doc, at, lang, nameOf, {chip: effective, indexed});
+    const blocks = trendBlocks(doc, at, lang, nameOf, {
+      chip: effective, indexed, compare: subdistrict ? [subdistrict.d] : undefined,
+    });
     if (!blocks?.chart) {
       panelStatus(L('ไม่มีค่าที่วัดได้ในช่วงนี้', 'No measured values in this period'));
       return;
@@ -201,6 +252,7 @@ async function renderPanel() {
     chartRoot.innerHTML = `<div class="chart-tools"><div class="trend-chips" role="group" aria-label="${L('ช่วงกราฟ', 'Chart period')}">${chips}</div>
       ${at === 'TH' ? '' : `<label class="chart-mode">${L('แกน', 'Axis')} <select id="chart-mode"><option value="auto">${L('ดัชนี', 'Index')}</option><option value="count">${L('จำนวนคน', 'People')}</option></select></label>`}</div>
       ${figure}${basis}<details${tableWasOpen ? ' open' : ''} class="trend-details"><summary>${L('ดูเป็นตาราง', 'View as table')}</summary>${blocks.table}</details>`;
+    if (lang === 'en' && subdistrict && !subdistrict.en) markThaiTrendName(chartRoot, subdistrict.th);
     if ($('chart-mode')) {
       $('chart-mode').value = chart;
       $('chart-mode').addEventListener('change', event => changeState({chart: event.target.value}, {map: false}));
@@ -216,6 +268,99 @@ async function renderPanel() {
     panelStatus(L('เปิดข้อมูลรายเดือนไม่ได้ หรือแพ็กเปลี่ยนรุ่นแล้ว',
       'The monthly pack is unavailable or its release has changed.'), true);
   }
+}
+
+function markThaiTrendName(root, name) {
+  const wrap = element => {
+    for (const text of [...element.childNodes]) {
+      if (text.nodeType !== Node.TEXT_NODE || !text.data.includes(name)) continue;
+      const start = text.data.indexOf(name);
+      const span = document.createElement('span');
+      span.lang = 'th';
+      span.textContent = name;
+      text.replaceWith(text.data.slice(0, start), span, text.data.slice(start + name.length));
+    }
+  };
+  root.querySelectorAll('.trend-legend li > span, .trend-table thead th').forEach(wrap);
+  const tip = root.querySelector('.trend-tip-body');
+  if (tip) new MutationObserver(() => [...tip.children].forEach(wrap)).observe(tip, {childList: true});
+}
+
+function renderPyramid() {
+  const {index, file} = phaseView;
+  const view = pyramidHtml(index, file.areas[state.at], $('pyramid-period').value, $('pyramid-compare').value,
+    file.pyramidSegments, {L, fmt, month, scope: atLevel(state.at), nameHtml: nameHtml(state.at)});
+  $('pyramid-chart').innerHTML = view.plot;
+  $('pyramid-notes').innerHTML = view.notes;
+  $('pyramid-table').innerHTML = view.table;
+}
+
+function renderSubdistrictTable() {
+  const {at, from, to} = state;
+  const visible = at.includes('/D/') && phaseView?.file.province === provinceOf(at);
+  $('subdistrict-section').hidden = !visible;
+  $('subdistrict-jump').hidden = !visible;
+  if (!visible) return;
+  const {index, file} = phaseView;
+  $('subdistrict-caption').textContent = `Population · ${L('CityMETER production · ทะเบียนราษฎร', 'CityMETER production · Civil registration')} · ${nameOf(at)} · ${unit}`;
+  $('subdistrict-latest').textContent = L(`คนในทะเบียน · ${month(index.months.end)}`, `Registered people · ${month(index.months.end)}`);
+  $('subdistrict-change').textContent = L(`ผลต่าง · ${month(to)} − ${month(from)}`, `Change · ${month(to)} − ${month(from)}`);
+  const rows = subdistrictTable(file, at, index.months, from, to)
+    .sort((a, b) => {
+      const [first, second] = [a.area, b.area].map(area => (lang === 'en' && area.en) || area.th);
+      return first.localeCompare(second, lang);
+    });
+  $('subdistrict-rows').innerHTML = rows.map(({id, area, latest, change}) => `<tr>
+    <th scope="row"><a href="${esc(href({...state, at: id, measure: 'population'}))}" data-area="${esc(id)}">${areaNameHtml(area, lang)}</a></th>
+    <td data-state="${latest.state}">${textCell(latest)}</td><td data-state="${change.state}">${textCell(change, true)}</td>
+  </tr>`).join('');
+}
+
+async function renderPhaseTwo() {
+  const ticket = ++phaseRender;
+  const {at} = state;
+  const code = provinceOf(at);
+  $('pyramid-view').hidden = true;
+  $('subdistrict-section').hidden = true;
+  $('subdistrict-jump').hidden = true;
+  $('retry-phase').hidden = true;
+  $('phase-status').textContent = L('กำลังอ่านข้อมูลพื้นที่…', 'Loading area data…');
+  let data;
+  try {
+    data = await phaseTwoData(code, version);
+  } catch (error) {
+    if (ticket !== phaseRender) return;
+    console.warn(error.message);
+    $('phase-status').textContent = L('เปิดหรือตรวจสอบไฟล์ข้อมูลพื้นที่ไม่ได้', 'The area data could not be loaded or verified.');
+    $('retry-phase').hidden = false;
+    if (subdistrictProvince(at)) {
+      panelStatus(L('กราฟรายเดือนจะแสดงเมื่อโหลดข้อมูลตำบลได้', 'The monthly trend will appear when subdistrict data loads.'));
+    }
+    return;
+  }
+  if (ticket !== phaseRender) return;
+  phaseView = data;
+  const resolved = addressArea(at, areaNames, data.file.areas);
+  if (resolved !== at) {
+    changeState({at: resolved});
+    return;
+  }
+  if (subdistrictProvince(at)) {
+    renderControls();
+    renderPanel();
+  }
+  if (!$('pyramid-period').options.length) {
+    const snapshots = data.index.snapshots;
+    for (const id of ['pyramid-period', 'pyramid-compare']) {
+      $(id).replaceChildren(...snapshots.map(period => option(period, month(period))));
+    }
+    $('pyramid-period').value = snapshots.at(-1);
+    $('pyramid-compare').value = '2016-12';
+  }
+  renderPyramid();
+  renderSubdistrictTable();
+  $('phase-status').textContent = '';
+  $('pyramid-view').hidden = false;
 }
 
 function showLegend(scale, rows, change) {
@@ -261,6 +406,7 @@ async function renderMap() {
   const ticket = ++mapRender;
   const {at, measure, mode, from, to} = state;
   const code = provinceOf(at);
+  const selected = subdistrictProvince(at) ? `${code}/D/${at.slice(-6, -2)}` : at;
   const keys = code === 'TH' ? provinces : districts[code];
   const change = mode === 'change';
   const status = $('map-status');
@@ -297,7 +443,7 @@ async function renderMap() {
   const rows = keys.map(id => {
     const cell = cells[id];
     const color = cell.value === null ? null : scale.lut[scale.indexOf(cell.value)];
-    return {id, cell, color, selected: id === at, label: `${nameOf(id)} · ${textCell(cell, change)}${cell.value === null ? '' : ' ' + unit}`};
+    return {id, cell, color, selected: id === selected, label: `${nameOf(id)} · ${textCell(cell, change)}${cell.value === null ? '' : ' ' + unit}`};
   });
   const ids = new Set(shapes?.map(shape => shape.id));
   const complete = shapes && ids.size === keys.length && shapes.length === keys.length && keys.every(id => ids.has(id));
@@ -330,6 +476,27 @@ function bindControls() {
   $('province').addEventListener('change', event => openArea(event.target.value));
   $('district').addEventListener('change', event => openArea(event.target.value));
   $('up').addEventListener('click', () => openArea(state.at.includes('/') ? provinceOf(state.at) : 'TH'));
+  $('subdistrict-up').addEventListener('click', () => {
+    const parent = subdistrictOf(state.at)?.d ?? `${provinceOf(state.at)}/D/${state.at.slice(-6, -2)}`;
+    openArea(parent);
+    $('area-name').focus();
+  });
+  $('subdistrict-jump').addEventListener('click', () => $('subdistrict-heading').focus());
+  for (const id of ['pyramid-period', 'pyramid-compare']) $(id).addEventListener('change', renderPyramid);
+  $('retry-phase').addEventListener('click', async () => {
+    const at = state.at;
+    await renderPhaseTwo();
+    if (at === state.at && document.activeElement === document.body) {
+      ($('retry-phase').hidden ? $('pyramid-period') : $('retry-phase')).focus();
+    }
+  });
+  $('subdistrict-rows').addEventListener('click', event => {
+    const link = event.target.closest('tr')?.querySelector('a');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    openArea(link.dataset.area);
+    $('area-name').focus();
+  });
   $('retry-map').addEventListener('click', renderMap);
   $('from').addEventListener('change', () => {
     const from = $('from').value;
@@ -354,20 +521,17 @@ async function start() {
   installHeader();
   startTranslation();
   try {
-    const version = document.querySelector('script[data-entry]').src.split('?')[1];
+    version = document.querySelector('script[data-entry]').src.split('?')[1];
     const [snapshot, {names}] = await Promise.all([json(`data/latest.json?${version}`), json(`data/areas.json?${version}`)]);
     latest = snapshot;
     areaNames = names;
     provinces = Object.keys(names).filter(id => id !== 'TH' && !id.includes('/'));
     districts = Object.fromEntries(provinces.map(code => [code, Object.keys(names).filter(id => id.startsWith(code + '/D/'))]));
     prepareControls();
-    state = address();
     bindControls();
-    renderControls();
-    writeAddress();
     window.__citymeter = {map: {loaded: () => Boolean($('map').firstElementChild)}};
+    changeState(address());
     dispatchEvent(new Event('citymeter:ready'));
-    await Promise.all([renderPanel(), renderMap()]);
   } catch (error) {
     console.error(error);
     dispatchEvent(new CustomEvent('citymeter:load-error', {detail: {

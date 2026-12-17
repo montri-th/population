@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="citymeter:languages" content="th en">
-  <meta name="description" content="Explore monthly registered population by age for Thailand, its provinces and districts.">
+  <meta name="description" content="Explore monthly registered population and age-sex pyramids for Thailand, provinces, districts and subdistricts.">
   <meta name="theme-color" content="#F6F7F3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#11191D" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Population · CityMETER">
@@ -53,6 +53,7 @@
     "./js/shell/url.js": "./js/shell/url.js?v=20261217-r1",
     "./js/shell/vendors.js": "./js/shell/vendors.js?v=20261217-r1",
     "./js/shell/venue-xray.js": "./js/shell/venue-xray.js?v=20261217-r1",
+    "./js/subdistrict-view.js": "./js/subdistrict-view.js?v=20261217-r1",
     "./js/trend-view.js": "./js/trend-view.js?v=20261217-r1"
   }
 }
@@ -138,16 +139,50 @@
         <header class="card-header">
           <div><p id="where"></p><h2 id="area-name" tabindex="-1">Thailand</h2></div>
           <p id="headline-period"></p>
+          <button id="subdistrict-up" type="button" hidden>Back to district</button>
         </header>
         <p id="headline-measure" class="metric-label"></p>
         <p class="headline"><strong id="headline-value"></strong> <span id="headline-unit"></span></p>
         <p id="headline-state"></p>
+        <p id="subdistrict-measure-note" class="chart-basis" hidden>The subdistrict trend shows registered people. See the pyramid for age groups.</p>
+        <button id="subdistrict-jump" type="button" hidden>Go to subdistrict table</button>
 
         <section class="series" aria-labelledby="trend-heading">
           <h3 id="trend-heading">Monthly trend</h3>
           <div id="chart-body"></div>
         </section>
         <p id="source-line" class="trend-source"><span></span> · <a href="DATA_METHOD.md">Method</a></p>
+
+        <section class="series" aria-labelledby="pyramid-heading">
+          <h3 id="pyramid-heading">Age-sex pyramid</h3>
+          <p id="phase-status" role="status"></p>
+          <button id="retry-phase" type="button" hidden>Retry area data</button>
+          <div id="pyramid-view" hidden>
+            <div class="pyramid-controls">
+              <label><span>Snapshot</span><select id="pyramid-period"></select></label>
+              <label><span>Comparison snapshot</span><select id="pyramid-compare"></select></label>
+            </div>
+            <div id="pyramid-chart"></div>
+            <div class="pyramid-notes" id="pyramid-notes"></div>
+            <details id="pyramid-table-details">
+              <summary>View as table</summary>
+              <div id="pyramid-table"></div>
+            </details>
+          </div>
+        </section>
+
+        <section id="subdistrict-section" class="series" aria-labelledby="subdistrict-heading" hidden>
+          <h3 id="subdistrict-heading" tabindex="-1">Subdistricts in this district</h3>
+          <table class="phase-table subdistrict-table">
+            <caption id="subdistrict-caption"></caption>
+            <thead><tr>
+              <th scope="col">Subdistrict</th>
+              <th scope="col" id="subdistrict-latest"></th>
+              <th scope="col" id="subdistrict-change"></th>
+            </tr></thead>
+            <tbody id="subdistrict-rows"></tbody>
+          </table>
+        </section>
       </section>
     </div>
   </main>
