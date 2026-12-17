@@ -7,7 +7,7 @@ import {detailPack, json, mapFeatures, phaseTwoData, provincialSeries} from './d
 import {drawMap, mapScale, STATE_CLASSES} from './map.js';
 import {chipsOf, compactSeries, deltaBetween, MEASURES, noData, numberText, packMeasure,
   provinceOf, trendBlocks} from './trend-view.js';
-import {addressArea, areaNameHtml, escapeHtml as esc, pyramidHtml, registeredCount, subdistrictProvince,
+import {addressArea, areaNameHtml, escapeHtml as esc, pyramidHtml, registeredCount, subdistrictProvince, subdistrictWord,
   subdistrictTable, subdistrictTrend} from './subdistrict-view.js';
 
 const THEME_KEY = 'citymeter-population-theme';
@@ -289,7 +289,8 @@ function markThaiTrendName(root, name) {
 function renderPyramid() {
   const {index, file} = phaseView;
   const view = pyramidHtml(index, file.areas[state.at], $('pyramid-period').value, $('pyramid-compare').value,
-    file.pyramidSegments, {L, fmt, month, scope: atLevel(state.at), nameHtml: nameHtml(state.at)});
+    state.at.includes('/') ? null : file.pyramidSegments,
+    {L, fmt, month, scope: atLevel(state.at), nameHtml: nameHtml(state.at), unitTh: subdistrictWord(state.at)});
   $('pyramid-chart').innerHTML = view.plot;
   $('pyramid-notes').innerHTML = view.notes;
   $('pyramid-table').innerHTML = view.table;
@@ -302,6 +303,11 @@ function renderSubdistrictTable() {
   $('subdistrict-jump').hidden = !visible;
   if (!visible) return;
   const {index, file} = phaseView;
+  if (lang !== 'en') {
+    const bkk = at.startsWith('BKK');
+    $('subdistrict-heading').textContent = bkk ? 'แขวงในเขตนี้' : 'ตำบลในอำเภอนี้';
+    $('subdistrict-name-head').textContent = bkk ? 'ชื่อแขวง' : 'ชื่อตำบล';
+  }
   $('subdistrict-caption').textContent = `Population · ${L('CityMETER production · ทะเบียนราษฎร', 'CityMETER production · Civil registration')} · ${nameOf(at)} · ${unit}`;
   $('subdistrict-latest').textContent = L(`คนในทะเบียน · ${month(index.months.end)}`, `Registered people · ${month(index.months.end)}`);
   $('subdistrict-change').textContent = L(`ผลต่าง · ${month(to)} − ${month(from)}`, `Change · ${month(to)} − ${month(from)}`);

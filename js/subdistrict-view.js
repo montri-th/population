@@ -59,9 +59,12 @@ export function pyramidBars(bands, selected, comparison) {
   return {limit, rows};
 }
 
-export function coverageText(n, of, L, fmt) {
-  if (!Number.isInteger(n) || !Number.isInteger(of) || n >= of) return '';
-  return L(`รวมจาก ${fmt(n)} จาก ${fmt(of)} ตำบล`, `Includes ${fmt(n)} of ${fmt(of)} subdistricts`);
+// Bangkok's subdistricts are แขวง in Thai; the country mixes both.
+export const subdistrictWord = at => at === 'TH' ? 'ตำบลและแขวง' : at.startsWith('BKK') ? 'แขวง' : 'ตำบล';
+
+export function coverageText(n, of, L, fmt, unitTh = 'ตำบล') {
+  if (!Number.isInteger(n) || !Number.isInteger(of) || n === 0 || n >= of) return '';  // n = 0: the note already says no data
+  return L(`รวมจาก ${fmt(n)} จาก ${fmt(of)} ${unitTh}`, `Includes ${fmt(n)} of ${fmt(of)} subdistricts`);
 }
 
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, c =>
@@ -72,11 +75,11 @@ export function areaNameHtml(area, lang) {
   return escapeHtml(lang === 'en' ? area.en : area.th);
 }
 
-export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt, month, scope, nameHtml}) {
+export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt, month, scope, nameHtml, unitTh = 'ตำบล'}) {
   const snapshots = [selected, comparison].map(period => {
     const i = index.snapshots.indexOf(period);
     return {period, label: escapeHtml(month(period)), values: area?.pyr[i], out: area?.out[i],
-      coverage: coverageText(area?.n?.[i], area?.of, L, fmt)};
+      coverage: coverageText(area?.n?.[i], area?.of, L, fmt, unitTh)};
   });
   const [current, baseline] = snapshots;
   const {limit, rows} = pyramidBars(index.bands, current.values, baseline.values);

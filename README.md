@@ -1,6 +1,6 @@
-# CityMETER Population · 0.1.0
+# CityMETER Population · 0.2.0
 
-Monthly registered population by age for Thailand, provinces and districts. The Thai entry is `/`, and the English entry is `/en/`. Paths are relative to the demo deployment directory.
+Monthly registered population by age for Thailand, provinces, districts and subdistricts, with age-sex pyramids for every area. The Thai entry is `/`, and the English entry is `/en/`. Paths are relative to the demo deployment directory.
 
 ## Preview and check
 

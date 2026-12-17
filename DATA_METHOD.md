@@ -41,13 +41,14 @@ Read each age band from the centre (zero) outwards, with men on the left and wom
 Both sides and both snapshots use the same linear scale in people. The filled bars show the selected
 snapshot (latest by default) and the dashed outlines show the comparison (December 2016 by default).
 The table gives both sets of counts. Read the coverage and excluded people separately for each
-snapshot. If a snapshot is missing, its table cells say “No data”. Where the counting definition changed,
-the page marks the comparison.
+snapshot. If a snapshot is missing, its table cells say “No data”. Where a province's district coverage
+changed between the two snapshots (Bangkok before October 2017), the page marks the comparison; a district
+or subdistrict pyramid keeps one definition.
 
 อ่านพีระมิดจากศูนย์ตรงกลางออกไป ชายอยู่ด้านซ้าย หญิงอยู่ด้านขวา ใช้สเกลจำนวนคนเดียวกันทั้งสองเพศและทั้งสองรอบ
 แท่งทึบแสดงรอบที่เลือก (เริ่มที่รอบล่าสุด) เส้นประแสดงรอบเปรียบเทียบ (เริ่มที่ ธ.ค. 2559)
 เปิดตารางเพื่ออ่านจำนวนจริงทั้งสองรอบ และดูจำนวนตำบลที่รวมกับคนที่อยู่นอกพีระมิดของแต่ละรอบใต้กราฟ
-ถ้ารอบใดขาดข้อมูล ตารางจะแสดง «ไม่มีข้อมูล» และถ้านิยามการนับต่างกัน หน้าจะระบุไว้
+ถ้ารอบใดขาดข้อมูล ตารางจะแสดง «ไม่มีข้อมูล» และถ้าจังหวัดนับเขตไม่ครบเท่ากันในสองรอบ (กรุงเทพฯ ก่อน ต.ค. 2560) หน้าจะระบุไว้ ส่วนพีระมิดของอำเภอและตำบลใช้นิยามเดียวตลอด
 
 The district table shows the latest month and the end month minus the start month for each
 subdistrict. A change requires both totals and a common counting definition. Select a name to open
