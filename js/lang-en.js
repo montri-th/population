@@ -1,7 +1,7 @@
 // English for root ?lang=en links from the family picker. The /en/ entry
 // already contains these labels in its initial HTML.
 export const ENGLISH = {
-  'ดูประชากรตามทะเบียนบ้านรายเดือนของประเทศไทย จังหวัด และอำเภอ แยกตามอายุ': 'Explore monthly registered population by age for Thailand, its provinces and districts.',
+  'ดูประชากรตามทะเบียนบ้านรายเดือนของประเทศไทย จังหวัด อำเภอ และตำบล พร้อมพีระมิดอายุ-เพศ': 'Explore monthly registered population and age-sex pyramids for Thailand, provinces, districts and subdistricts.',
   'ข้ามไปยังข้อมูล': 'Skip to data',
   'Population · เปลี่ยนชุดข้อมูล': 'Population · Change dataset',
   'สลับธีม': 'Toggle theme',
@@ -25,6 +25,17 @@ export const ENGLISH = {
   'พื้นที่': 'Area',
   'ค่า': 'Value',
   'แนวโน้มรายเดือน': 'Monthly trend',
+  'กลับไปอำเภอ': 'Back to district',
+  'ระดับตำบลเลือกดูคนในทะเบียนรายเดือนได้ ดูช่วงอายุได้ที่พีระมิด':
+      'The subdistrict trend shows registered people. See the pyramid for age groups.',
+  'ไปยังตารางตำบล': 'Go to subdistrict table',
+  'พีระมิดอายุ-เพศ': 'Age-sex pyramid',
+  'ลองโหลดข้อมูลพื้นที่อีกครั้ง': 'Retry area data',
+  'รอบที่แสดง': 'Snapshot',
+  'รอบเปรียบเทียบ': 'Comparison snapshot',
+  'ดูเป็นตาราง': 'View as table',
+  'ตำบลในอำเภอนี้': 'Subdistricts in this district',
+  'ชื่อตำบล': 'Subdistrict',
   'วิธีนับ': 'Method',
   'เกี่ยวกับเดโม': 'About the demo',
   'เว็บ Population': 'Population website',
