@@ -8,3 +8,4 @@
 - All views are noindex and nofollow. Use one version and cache tag across the product and both routes. Keep identifiers, credentials, private project references and raw exports out of the tree and PR.
 - Change production, Pages, the family catalogue and other repositories only after approval.
 - Phase 2 (2026-12-17, time-series plan TS-72, at the owner's request): subdistrict files and age-sex pyramids are in `data/subdistricts` (see `DATA_METHOD.md` § Subdistricts and age pyramids); the page shows subdistrict monthly trends and age-sex pyramids at all four levels. Keep the files byte-identical to the build and the repository within its file budget (113 of 250 files with these 78).
+- Since release 0.2.1 (citymeter-shell 0.7.5, 2026-12-18, time-series plan TS-72) the dataset picker lists Population (Living): registered people by month, age and sex down to subdistricts.

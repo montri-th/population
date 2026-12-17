@@ -1,6 +1,6 @@
 # Population review
 
-The work is a private review candidate. The target URL in the product brief is the route reserved for a later release.
+The work is a release candidate for the family menu (citymeter-shell 0.7.5): the repository and its pages become public when the owner approves the release. The target URL in the product brief is its route on the CityMETER Pages site.
 
 - Thai desktop, country: `/population/`
 - English, 393 px, dark, district: `/population/en/?at=BKK/D/1001&m=population-age-60-plus`
