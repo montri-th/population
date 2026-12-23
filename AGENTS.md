@@ -9,3 +9,4 @@
 - Change production, Pages, the family catalogue and other repositories only after approval.
 - Phase 2 (2026-12-17, time-series plan TS-72, at the owner's request): subdistrict files and age-sex pyramids are in `data/subdistricts` (see `DATA_METHOD.md` § Subdistricts and age pyramids); the page shows subdistrict monthly trends and age-sex pyramids at all four levels. Keep the files byte-identical to the build and the repository within its file budget (113 of 250 files with these 78).
 - Since release 0.2.1 (citymeter-shell 0.7.5, 2026-12-18, time-series plan TS-72) the dataset picker lists Population (Living): registered people by month, age and sex down to subdistricts.
+- Since release 0.2.2 (citymeter-shell 0.7.6, 2026-12-23) the dataset picker lists Land Expropriation (Land): the survey zones of the expropriation decrees, each drafted line checked against the Royal Gazette's own printed map.
