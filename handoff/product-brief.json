@@ -2,12 +2,12 @@
   "schemaVersion": "1.0.0",
   "documentType": "product-brief",
   "productId": "citymeter-population",
-  "productVersion": "0.2.2",
-  "releaseTag": "20261223-r1",
+  "productVersion": "0.2.3",
+  "releaseTag": "20261224-r1",
   "repository": "https://github.com/montri-th/population",
   "liveUrl": "https://montri-th.github.io/population/",
   "group": {"value": "Living"},
-  "delivery": {"cacheTag": "?v=20261223-r1", "status": "public release candidate", "routes": {"th": "./", "en": "./en/"}},
+  "delivery": {"cacheTag": "?v=20261224-r1", "status": "public release candidate", "routes": {"th": "./", "en": "./en/"}},
   "question": {
     "th": "คนในทะเบียนเปลี่ยนไปอย่างไรรายเดือนในประเทศ จังหวัด และอำเภอ แยกตามช่วงวัย",
     "en": "How did the registered population change month by month for the country, provinces and districts, by age?"
