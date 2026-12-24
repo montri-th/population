@@ -204,6 +204,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-siz
 #pyramid-table, #outlook-rows { overflow-x: auto; }
 #pyramid-table .phase-table { table-layout: auto; }
 #pyramid-table th[scope="row"] { white-space: nowrap; }
+#pyramid-table th, .proj-table .proj-section th { overflow-wrap: normal; }
 #pyramid-table colgroup:first-child { width: 16%; }
 .subdistrict-table th:first-child { width: 36%; }
 .subdistrict-table thead th:not(:first-child) { text-align: end; }
@@ -256,6 +257,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-siz
 .outlook-caution { padding: 7px 10px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--state-warning-surface); color: var(--state-warning-content); font-weight: 500; }
 .outlook-notes:empty { display: none; }
 .legend-link { margin-block: -12px; font-size: inherit; font-weight: 500; }
+.head-link { margin-block: -12px; font-size: inherit; }
 .link { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--interaction-accent); font-weight: 600; text-decoration: underline; text-underline-offset: .18em; }
 .assume { display: grid; gap: 5px; margin-top: 8px; padding: 9px 12px 12px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--surface-raised); }
 .assume h4 { font: 600 1rem/1.3 "IBM Plex Sans Thai Looped", "Bai Jamjuree", sans-serif; }
@@ -298,12 +300,20 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; font-siz
 #subdistrict-head th:not(:first-child) { text-align: end; }
 #cohort-finding { margin-top: 4px; }
 .cohort-table :is(th, td) { vertical-align: middle; }
+.cohort-table th:first-child { width: 30%; }
 .cohort-table thead th:not(:first-child) { text-align: end; }
 .cohort-table tr[data-best] th { font-weight: 700; }
 .cohort-track { display: block; block-size: 7px; margin-bottom: 2px; background: var(--surface-alt); }
 .cohort-bar { display: block; block-size: 100%; background: var(--series-8-fill); box-shadow: inset 0 0 0 1px var(--series-8-ink); }
 
 @media (max-width: 1100px) { .movers-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 380px) {
+  :is(.cohort-table, .subdistrict-table) :is(th, td) { padding-inline: 2px; }
+  .subdistrict-table { table-layout: auto; }
+  .subdistrict-table th { overflow-wrap: break-word; }
+  .subdistrict-table th:first-child { width: auto; }
+  .subdistrict-table thead th, .proj-table .proj-section th { font-size: .75rem; }
+}
 @media (max-width: 860px) {
   .dashboard { grid-template-rows: none; }
   .movers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -223,7 +223,7 @@ export function createOutlook(page) {
     return {period: index.time.projection.at(-1), base: index.time.base, values: pyramidOf(cube.at(-1)).map(Math.round), changed: !isRecommended(set)};
   }
 
-  /** The generation an area holds more of than the area above it, and whether it stayed. */
+  /** The generation an area holds more of than the area above it, and how its number changed in five years against that area. */
   async function cohort(at) {
     const kind = kindOf(at), section = $('cohort-section');
     section.hidden = true;
@@ -237,19 +237,21 @@ export function createOutlook(page) {
     const born = ([a, b]) => L(`เกิด ${a + 543}–${b + 543}`, `born ${a}–${b}`), times = v => fixed(v, 2, lang);
     const more = best.quotient >= 1.095, less = v => v <= 0.92;
     $('cohort-heading').textContent = L(`คนรุ่นไหนอยู่ที่นี่มากกว่าทั้ง${above}`, `Which generation this place holds more of than ${above}`);
-    const stayed = best.stayed >= 1.05 ? L('ห้าปีที่ผ่านมารุ่นนี้เข้ามามากกว่าออกเมื่อเทียบกับพื้นที่ใหญ่กว่า', 'Over the last five years more of them came than left, against the larger area')
-      : less(best.stayed) ? L('ห้าปีที่ผ่านมารุ่นนี้ออกมากกว่าเข้าเมื่อเทียบกับพื้นที่ใหญ่กว่า', 'Over the last five years more of them left than came, against the larger area')
-        : L('ห้าปีที่ผ่านมารุ่นนี้อยู่ต่อใกล้เคียงกับพื้นที่ใหญ่กว่า', 'Over the last five years they stayed about as much as in the larger area');
+    const five = best.stayed >= 1.05 ? L(`ห้าปีที่ผ่านมาคนรุ่นนี้ที่นี่เพิ่มขึ้นเมื่อเทียบกับทั้ง${above} (${times(best.stayed)} เท่า)`, `Over the last five years their number here rose against ${above} (${times(best.stayed)} times)`)
+      : less(best.stayed) ? L(`ห้าปีที่ผ่านมาคนรุ่นนี้ที่นี่ลดลงเมื่อเทียบกับทั้ง${above} (${times(best.stayed)} เท่า)`, `Over the last five years their number here fell against ${above} (${times(best.stayed)} times)`)
+        : L(`ห้าปีที่ผ่านมาคนรุ่นนี้ที่นี่เปลี่ยนไปใกล้เคียงกับทั้ง${above}`, `Over the last five years their number here changed about as much as in ${above}`);
     $('cohort-finding').textContent = more
-      ? L(`${COHORT_NAMES[best.id]} (${born(best.born)}) ${numberText(best.now, lang)} คน เป็นสัดส่วน ${times(best.quotient)} เท่าของ${above} · ${stayed}`,
-        `${COHORT_NAMES[best.id]} (${born(best.born)}): ${numberText(best.now, lang)} people, ${times(best.quotient)} times ${above === 'Thailand' ? "Thailand's" : "the province's"} share. ${stayed}.`)
-      : L(`ไม่มีรุ่นไหนเด่นกว่าทั้ง${above} ใกล้ที่สุดคือ ${COHORT_NAMES[best.id]} ${times(best.quotient)} เท่า · ${stayed}`,
-        `No generation stands out against ${above}. The nearest is ${COHORT_NAMES[best.id]}, ${times(best.quotient)} times the share. ${stayed}.`);
+      ? L(`${COHORT_NAMES[best.id]} (${born(best.born)}) ${numberText(best.now, lang)} คน เป็นสัดส่วน ${times(best.quotient)} เท่าของ${above} · ${five}`,
+        `${COHORT_NAMES[best.id]} (${born(best.born)}): ${numberText(best.now, lang)} people, ${times(best.quotient)} times ${above === 'Thailand' ? "Thailand's" : "the province's"} share. ${five}.`)
+      : L(`ไม่มีรุ่นไหนเด่นกว่าทั้ง${above} ใกล้ที่สุดคือ ${COHORT_NAMES[best.id]} ${times(best.quotient)} เท่า · ${five}`,
+        `No generation stands out against ${above}. The nearest is ${COHORT_NAMES[best.id]}, ${times(best.quotient)} times the share. ${five}.`);
     const max = Math.max(...rows.flatMap(r => [r.share, r.parentShare])), pc = v => `${fixed(v * 100, 1, lang)}%`;
-    $('cohort-bars').innerHTML = `<table class="phase-table cohort-table"><caption>${L(`สัดส่วนของคนทั้งหมด ${page.month(index.time.base)}`, `Share of all people, ${page.month(index.time.base)}`)}</caption><thead><tr><th scope="col">${L('รุ่น', 'Generation')}</th><th scope="col">${L('พื้นที่นี้', 'This place')}</th><th scope="col">${kind === 'province' ? L('ประเทศ', 'Thailand') : L('จังหวัด', 'Province')}</th><th scope="col">${kind === 'province' ? L('คงอยู่ เทียบประเทศ', 'Stayed, vs Thailand') : L('คงอยู่ เทียบจังหวัด', 'Stayed, vs province')}</th></tr></thead><tbody>${rows.map(r =>
+    const upper = kind === 'province' ? `<button type="button" class="link head-link" data-area="TH">${L('ประเทศ', 'Thailand')}</button>`
+      : `<button type="button" class="link head-link" data-area="${esc(code)}" aria-label="${esc(L(`จังหวัด ${page.nameOf(code)}`, `Province, ${page.nameOf(code)}`))}">${L('จังหวัด', 'Province')}</button>`;
+    $('cohort-bars').innerHTML = `<table class="phase-table cohort-table"><caption>${L(`สัดส่วนของคนทั้งหมด ${page.month(index.time.base)}`, `Share of all people, ${page.month(index.time.base)}`)}</caption><thead><tr><th scope="col">${L('รุ่น', 'Generation')}</th><th scope="col">${L('พื้นที่นี้', 'This place')}</th><th scope="col">${upper}</th><th scope="col">${kind === 'province' ? L('5 ปี เทียบประเทศ', 'Five years, vs Thailand') : L('5 ปี เทียบจังหวัด', 'Five years, vs province')}</th></tr></thead><tbody>${rows.map(r =>
       `<tr${r === best ? ' data-best' : ''}><th scope="row">${COHORT_NAMES[r.id]}<small>${born(r.born)}</small></th><td><span class="cohort-track" aria-hidden="true"><span class="cohort-bar" style="inline-size:${(r.share / max * 100).toFixed(1)}%"></span></span>${pc(r.share)}</td><td>${pc(r.parentShare)}</td><td>${r.stayed === null ? L('ไม่มีข้อมูล', 'No data') : `${times(r.stayed)} ${L('เท่า', '×')}`}</td></tr>`).join('')}</tbody></table>`;
     const flagged = own.f && best.id === 'z', jumped = own.k === index.classes.length - 1 || at in index.districtMoves.districts;
-    $('cohort-note').textContent = `${jumped ? L('ทะเบียนของพื้นที่นี้กระโดดในปีเดียว ค่าคงอยู่จึงไม่ได้มาจากการย้ายอย่างเดียว · ', 'The register here jumped in one year, so “stayed” is not migration alone. ') : ''}${flagged ? L('รุ่นนี้ทับกับชายวัย 19–23 ปีที่มากผิดปกติในทะเบียน ', 'This generation overlaps the unusually many men aged 19–23 in the register. ') : ''}${L('1.00 เท่า = อยู่ต่อเท่ากับพื้นที่ใหญ่ · นับจากทะเบียนบ้าน ธ.ค. 2563 และ ธ.ค. 2568 ปีเกิดคลาดได้ 1 ปี · ไม่ได้บอกเหตุผลที่ย้าย', '1.00 × = stayed as much as in the larger area. Counted from the register, Dec 2020 and Dec 2025; birth years can be one year off. It does not say why people moved.')}`;
+    $('cohort-note').textContent = `${jumped ? L('ทะเบียนของพื้นที่นี้กระโดดในปีเดียว ตัวเลขห้าปีจึงอาจมาจากการเปลี่ยนทะเบียนด้วย · ', 'The register here jumped in one year, so part of the five-year figure may be a change of registration. ') : ''}${flagged ? L('รุ่นนี้ทับกับชายวัย 19–23 ปีที่มากผิดปกติในทะเบียน ', 'This generation overlaps the unusually many men aged 19–23 in the register. ') : ''}${L('1.00 เท่า = เปลี่ยนไปเท่ากับพื้นที่ใหญ่ รวมทั้งการย้ายและการเสียชีวิต · นับจากทะเบียนบ้าน ธ.ค. 2563 และ ธ.ค. 2568 ปีเกิดคลาดได้ 1 ปี', '1.00 × = changed as much as in the larger area, moves and deaths together. Counted from the register, Dec 2020 and Dec 2025; birth years can be one year off.')}`;
     section.hidden = false;
   }
 
@@ -266,6 +268,7 @@ export function createOutlook(page) {
   });
   $('retry-outlook').addEventListener('click', () => render());
   $('outlook-notes').addEventListener('click', event => { const link = event.target.closest('[data-area]'); if (link) page.open(link.dataset.area); });
+  $('cohort-bars').addEventListener('click', event => { const link = event.target.closest('[data-area]'); if (link) page.open(link.dataset.area); });
   $('movers').addEventListener('click', event => {
     const level = event.target.closest('[data-level]'), row = event.target.closest('[data-area]');
     if (level) {

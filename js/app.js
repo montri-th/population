@@ -397,36 +397,42 @@ async function renderSubdistrictTable() {
     $('subdistrict-heading').textContent = bkk ? 'แขวงในเขตนี้' : 'ตำบลในอำเภอนี้';
     $('subdistrict-jump').textContent = bkk ? 'ไปยังตารางแขวง' : 'ไปยังตารางตำบล';
   }
-  $('subdistrict-caption').textContent = `Population · ${L('CityMETER production · ทะเบียนราษฎร', 'CityMETER production · Civil registration')} · ${nameOf(at)} · ${unit}`;
-  const heads = [L(bkk ? 'ชื่อแขวง' : 'ชื่อตำบล', 'Subdistrict'), L(`ทั้งหมด ${month(index.months.end)}`, `All, ${month(index.months.end)}`),
+  // Every column is of the chosen measure. Beside the newest month stands the projected change only: the register's total also holds
+  // people without an age, whom the projection does not count. Beside a projected map the row adds up from the base December.
+  const ahead = projectedMode(), upTo = ahead ? year : projectedYears.at(-1), shown = measuredChange ? 'population' : measure;
+  const nowMonth = ahead ? projectionBase : index.months.end, base = month(projectionBase);
+  $('subdistrict-caption').textContent = `Population · ${L('CityMETER production · ทะเบียนราษฎร', 'CityMETER production · Civil registration')} · ${nameOf(at)} · ${measureName(shown)} · ${unit}`;
+  const heads = [L(bkk ? 'ชื่อแขวง' : 'ชื่อตำบล', 'Subdistrict'), L(`วัดได้ ${month(nowMonth)}`, `Measured ${month(nowMonth)}`),
     ...(measuredChange ? [L(`ผลต่าง · ${month(to)} − ${month(from)}`, `Change · ${month(to)} − ${month(from)}`)]
-      : [L(`ประมาณการ ${month(year)}`, `Projected ${month(year)}`), L(`เปลี่ยนจาก ${month(projectionBase)}`, `Change from ${month(projectionBase)}`)])];
+      : ahead ? [L(`ประมาณการ ${month(upTo)}`, `Projected ${month(upTo)}`), L(`เปลี่ยนจาก ${base}`, `Change from ${base}`)]
+        : [L(`ประมาณการเปลี่ยน ${base} → ${month(upTo)}`, `Projected change ${base} → ${month(upTo)}`)])];
   $('subdistrict-head').innerHTML = heads.map(text => `<th scope="col">${esc(text)}</th>`).join('');
   const rows = subdistrictTable(file, at, index.months, from, to)
     .sort((a, b) => {
       const [first, second] = [a.area, b.area].map(area => (lang === 'en' && area.en) || area.th);
       return first.localeCompare(second, lang);
     });
+  const measured = (id, area) => ahead ? registeredCount(measureOfPyramid(area.pyr[index.snapshots.indexOf(projectionBase)], shown)) : latestCell(id, shown);
   const draw = figures => {
     let held = 0;
-    $('subdistrict-rows').innerHTML = rows.map(({id, area, latest, change}) => {
+    $('subdistrict-rows').innerHTML = rows.map(({id, area, change}) => {
+      const now = measured(id, area);
       let cells = `<td data-state="${change.state}">${textCell(change, true)}</td>`;
       if (!measuredChange) {
         const f = figures?.(id);
         if (f && f.value === undefined) held++;
-        cells = !f ? '<td>…</td><td>…</td>' : f.value === undefined ? `<td data-state="${f.state}" colspan="2">${f.state === 'suppressed' ? L('ไม่แสดง', 'Not shown') : stateNames[f.state]}</td>`
-          : `<td data-state="modelled">${textCell({value: f.value, state: 'modelled'})}</td><td data-state="modelled">${textCell({value: f.value - f.base, state: 'modelled'}, true)}<small>${outlook.percent((f.value / f.base - 1) * 100)}</small></td>`;
+        cells = !f ? '<td>…</td>'.repeat(ahead ? 2 : 1) : f.value === undefined ? `<td data-state="${f.state}"${ahead ? ' colspan="2"' : ''}>${f.state === 'suppressed' ? L('ไม่แสดง', 'Not shown') : f.state === 'out_of_scope' ? L('ไม่มีประมาณการ', 'No projection') : stateNames[f.state]}</td>`
+          : `${ahead ? `<td data-state="modelled">${textCell({value: f.value, state: 'modelled'})}</td>` : ''}<td data-state="modelled">${textCell({value: f.value - f.base, state: 'modelled'}, true)}<small>${outlook.percent((f.value / f.base - 1) * 100)}</small></td>`;
       }
       return `<tr><th scope="row"><a href="${esc(href({...state, at: id}))}" data-area="${esc(id)}">${areaNameHtml(area, lang)}</a></th>
-        <td data-state="${latest.state}">${textCell(latest)}</td>${cells}</tr>`;
+        <td data-state="${now.state}">${textCell(now)}</td>${cells}</tr>`;
     }).join('');
-    $('subdistrict-note').textContent = measuredChange ? '' : [measure === 'population' ? '' : L(`ประมาณการเฉพาะ${measureName(measure)}`, `Projected columns: ${measureName(measure)}`),
-      held && GROUP_OF[measure] ? L(`ไม่แสดง = ทะเบียนของ${thaiLevels(at).subdistrict}หรือ${thaiLevels(at).district}เปลี่ยนเกิน 3% ในปีเดียว${measure === 'population' ? '' : ' หรือมีคนไม่ถึง 1,000 คน'}`, `Not shown = the register of the subdistrict or its district moved over 3% in one year${measure === 'population' ? '' : ', or it has fewer than 1,000 people'}`) : ''].filter(Boolean).join(' · ');
+    $('subdistrict-note').textContent = !measuredChange && held && GROUP_OF[measure] ? L(`ไม่แสดง = ทะเบียนของ${thaiLevels(at).subdistrict}หรือ${thaiLevels(at).district}เปลี่ยนเกิน 3% ในปีเดียว${measure === 'population' ? '' : ' หรือมีคนไม่ถึง 1,000 คน'}`, `Not shown = the register of the subdistrict or its district moved over 3% in one year${measure === 'population' ? '' : ', or it has fewer than 1,000 people'}`) : '';
   };
   draw(null);
   if (measuredChange) return;
   try {
-    const figures = await outlook.subdistrictFigures(provinceOf(at), measure, year);
+    const figures = await outlook.subdistrictFigures(provinceOf(at), measure, upTo);
     if (ticket === tableRender) draw(figures);
   } catch (error) {
     if (ticket !== tableRender) return;

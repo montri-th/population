@@ -50,14 +50,15 @@ or subdistrict pyramid keeps one definition.
 เปิดตารางเพื่ออ่านจำนวนจริงทั้งสองรอบ และดูจำนวนตำบลที่รวมกับคนที่อยู่นอกพีระมิดของแต่ละรอบใต้กราฟ
 ถ้ารอบใดขาดข้อมูล ตารางจะแสดง «ไม่มีข้อมูล» และถ้าจังหวัดนับเขตไม่ครบเท่ากันในสองรอบ (กรุงเทพฯ ก่อน ต.ค. 2560) หน้าจะระบุไว้ ส่วนพีระมิดของอำเภอและตำบลใช้นิยามเดียวตลอด
 
-The district table shows the latest month, the projected December and its change from December 2025 for each
-subdistrict. With «ผลต่างระหว่างเดือน» / “Monthly change” chosen it shows the end month minus the start month instead. A change requires both totals and a common counting definition. Select a name to open
+The district table follows the chosen measure. Beside the newest month it shows that month and the projected change from
+December 2025 to December 2030 for each subdistrict; beside a projected map it shows December 2025, the projected December
+and the change, all of people with an age, so each row adds up. With «ผลต่างระหว่างเดือน» / “Monthly change” chosen it shows all registered people and the end month minus the start month. A change requires both totals and a common counting definition. Select a name to open
 the subdistrict's monthly trend, which compares it with its district using the original pack.
 The trend leaves gaps for missing months, preserves measured zero and marks definition breaks. Age groups at subdistrict
 level are available through the snapshots. The browser verifies the provincial file's bytes and SHA-256
 against the index, then caches it in memory for reuse.
 
-ตารางอำเภอแสดงยอดเดือนล่าสุด ประมาณการ และผลต่างจาก ธ.ค. 2568 ของแต่ละตำบล ถ้าเลือก «ผลต่างระหว่างเดือน» จะแสดงเดือนปลายลบเดือนต้นแทน
+ตารางอำเภอแสดงตามตัวชี้วัดที่เลือก ปกติเป็นค่าเดือนล่าสุดกับผลต่างที่คาดจาก ธ.ค. 2568 ถึง ธ.ค. 2573 ของแต่ละตำบล ถ้าแผนที่เป็นประมาณการจะแสดงค่า ธ.ค. 2568 ประมาณการ และผลต่าง ถ้าเลือก «ผลต่างระหว่างเดือน» จะแสดงยอดทั้งหมดและเดือนปลายลบเดือนต้น
 คำนวณผลต่างเมื่อมีค่าทั้งสองเดือนและใช้นิยามเดียวกัน กดชื่อตำบลเพื่อดูเส้นรายเดือนเทียบกับอำเภอจากแพ็กเดิม
 กราฟเว้นช่วงที่ข้อมูลขาด และใช้พีระมิดเพื่อดูช่วงอายุของตำบล
 
@@ -102,9 +103,9 @@ Starts every December from 2020 to 2024, one to five years ahead, nationwide, ea
 | a straight line | 2.32 % · 1.99 % · 2.24 % | 10.13 % · 7.46 % · 7.94 % |
 | today's figure held | 3.23 % · 2.09 % · 4.02 % | 19.97 % · 18.30 % · 19.66 % |
 
-สรุป: ตำบลที่แสดงประมาณการคลาดกลาง 0.9–1.8% ที่ยอดรวม และ 2.8–5.6% ที่เด็ก 0–14 ปี เมื่อทดสอบล่วงหน้าห้าปี ดีกว่าการลากเส้นตรงและการถือค่าเดิมทุกขนาด ตำบล 353 แห่งที่ทะเบียนของตำบลหรืออำเภอเปลี่ยนเกิน 3% ในปีเดียวคลาดเกินเกณฑ์ จึงไม่แสดง
+สรุป: ตำบลที่แสดงประมาณการคลาดกลาง 0.9–1.8% ที่ยอดรวม และ 2.8–5.6% ที่เด็ก 0–14 ปี เมื่อทดสอบล่วงหน้าห้าปี ดีกว่าการลากเส้นตรงและการถือค่าเดิมทุกขนาด ตำบล 353 แห่งที่ทะเบียนของตำบลหรืออำเภอเปลี่ยนเกิน 3% ในปีเดียวคลาดเกินเกณฑ์ จึงไม่แสดง กลุ่มนี้มีคน 4.69 ล้านคน หรือ 7.3% ของทั้งหมด
 
-- **Not shown: 353 of 7,436 subdistricts.** Their register moved 3 % or more in one of the five base years, or their district's did in one of three. A jump like this can be a change of registration rather than people moving home (our inference): one subdistrict went from 11,801 to 28,645 in a year while another lost 15,286. This class misses by 4.2 %, over the limit. The page says why and shows the measured figures. They still count in the scaling to the district.
+- **Not shown: 353 of 7,436 subdistricts.** Their register moved 3 % or more in one of the five base years, or their district's did in one of three. A jump like this can be a change of registration rather than people moving home (our inference): one subdistrict went from 11,801 to 28,645 in a year while another lost 15,286. This class misses by 4.2 %, over the limit. In December 2025 these places held 4.69 million people, 7.3 % of everyone counted here; Bangkok has 36 of them, Chon Buri 32, Chiang Mai 21 and Rayong 17. The page says why and shows the measured figures. They still count in the scaling to the district.
 - **Total only: 17 subdistricts under 1,000 people.** Five years ahead rests on 16 tests with a median miss of 3.2 %, just over the limit that their size class meets as a whole (1.76 %). The page gives their all-ages total with a warning and no age groups.
 - **Special populations: 130 subdistricts** whose register holds at least 1.3 times as many men as women aged 19–23 and 100 more (80 of them also fall every April and October). 93 are shown, with a warning and a band of their own. The sign comes from the figures alone and names no institution.
 - **11 published districts moved 3 % or more in one of their three base years.** The same method missed such districts by 5.7 % (23 tests) against 0.6 % for the others. Their published figures and bands are shown unchanged, with a warning beside the finding and in the ranking.
@@ -122,7 +123,7 @@ Starts every December from 2020 to 2024, one to five years ahead, nationwide, ea
 
 ### Generations / คนแต่ละรุ่น
 
-The card compares four generations (born 1946–1964, 1965–1980, 1981–1996, 1997–2012; age in December, so a birth year can be one off) with the province, or a province with Thailand. *Times the share* is the generation's share of the area's people divided by its share in the larger area. *Stayed* is the people of the generation in December 2025 divided by those in December 2020, over the same figure of the larger area; 1 means it changed as there. Deaths and moves are not separated and the register gives no reason for a move. Groups under 300 people are left out.
+The card compares four generations (born 1946–1964, 1965–1980, 1981–1996, 1997–2012; age in December, so a birth year can be one off) with the province, or a province with Thailand. *Times the share* is the generation's share of the area's people divided by its share in the larger area. *Five years* is the people of the generation in December 2025 divided by those in December 2020, over the same figure of the larger area: 1 means it changed as much as there, more than 1 that this place now holds a larger part of that generation. Deaths and moves are not separated, so it does not say who moved or why. Groups under 300 people are left out.
 
 ### Files and rebuild
 

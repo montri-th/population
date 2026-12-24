@@ -11,7 +11,7 @@
   },
   "delivery": {
     "cacheTag": "?v=20261225-r2",
-    "status": "release candidate, not published",
+    "status": "public release candidate",
     "routes": {
       "th": "./",
       "en": "./en/"

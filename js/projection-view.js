@@ -323,7 +323,7 @@ export function bornIn(ages, year, [from, to]) {
   return n;
 }
 /**
- * The generation an area holds most over its parent's share, and whether it stayed: people now ÷ five years before, against
+ * The generation an area holds most over its parent's share, and its five-year change: people now ÷ five years before, against
  * the same of the parent. Generations under 300 people are left out (the rule of the segment cards).
  */
 export function cohortCard(index, own, parent) {
