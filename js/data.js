@@ -2,6 +2,7 @@ import {compactSeries, contextFile, MEASURES, packMeasure} from './trend-view.js
 
 const packages = new Map(), national = new Map(), mapFiles = new Map();
 const pyramidIndexes = new Map(), provinceFiles = new Map();
+const projections = new Map(), projectionFiles = new Map();
 
 async function response(path, cache = 'default') {
   const result = await fetch(path, {cache, signal: AbortSignal.timeout(30000)});
@@ -59,6 +60,30 @@ export async function phaseTwoData(code, version) {
   });
   return {index, file};
 }
+
+/** The projection index: country parameters, bands, tested misses, province figures and the hashes of every other file. */
+export const projectionIndex = version => cached(projections, 'index', async () => {
+  const doc = await (await response(`data/projection/TH.json?${version}`, 'no-cache')).json();
+  if (doc?.schema !== 'citymeter-population-projection/1#index' || doc.state !== 'modelled' || !doc.assumption_set_id) {
+    throw new Error('Invalid projection index');
+  }
+  return doc;
+});
+
+/** The published projection of the country, or of a province with its districts, from Administrative Area. */
+export const publishedProjection = (code, index) => cached(projections, code,
+  () => verifiedJson(`${index.published.path}${code}.json`, index.published.sha256[`${code}.json`]), 12);
+
+/** Subdistrict figures and the parameters of one province: read only when a view needs them. */
+export const projectionFile = (code, index, version) => cached(projectionFiles, code, async () => {
+  const entry = index.files[code];
+  if (entry?.file !== `${code}.json`) throw new Error(`${code}: no projection file`);
+  const doc = await verifiedJson(`data/projection/${entry.file}?${version}`, entry.sha256, entry.bytes, 'no-cache');
+  if (doc.schema !== 'citymeter-population-projection/1' || doc.state !== 'modelled' || doc.province !== code) {
+    throw new Error(`${code}: invalid projection file`);
+  }
+  return doc;
+}, 4);
 
 export const detailPack = (code, latest) => cached(packages, code, () => verifiedPack(code, latest), 4);
 

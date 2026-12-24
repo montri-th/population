@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {GROUPS, groupsOf, kindOf, published} from '../js/projection-model.js';
 import {MEASURES, packMeasure} from '../js/trend-view.js';
 import {isMeasured} from '../js/shell/trend.js';
 
@@ -65,6 +66,29 @@ for (const [measure, values] of Object.entries(columns)) {
   }
 }
 
+// The projection: the published files at their pinned commit, and the browser's own figures against every one of them.
+const outlook = read('projection/TH.json');
+let projected = 0;
+for (const [file, digest] of Object.entries(outlook.published.sha256)) {
+  const raw = gitFile(administrativearea, outlook.published.commit, `data/trend/population-projection/${file}`);
+  assert.equal(sha256(raw), digest, file);
+  const doc = JSON.parse(raw), code = file.slice(0, -5);
+  assert.equal(doc.assumption_set_id, outlook.published.assumption_set_id, file);
+  const own = code === 'TH' ? null : read(`projection/${code}.json`);
+  for (const [at, area] of Object.entries(doc.areas)) {
+    if (kindOf(at) === 'country' && code !== 'TH') continue;
+    groupsOf(published(outlook, own, at)).forEach((row, h) => GROUPS.forEach((g, i) => {
+      assert.equal(Math.round(row[i]), area[g].projection[h][0], `${at} ${g} ${h + 1}`);
+      projected++;
+    }));
+    if (kindOf(at) !== 'district') continue;
+    const inside = Object.entries(own.areas).filter(([id]) => id.startsWith(`${code}/S/${at.slice(-4)}`));
+    if (inside.every(([, a]) => a.v?.length === GROUPS.length)) GROUPS.forEach((g, i) => area[g].projection.forEach(([value], h) => {
+      assert.ok(Math.abs(inside.reduce((sum, [, a]) => sum + a.v[i][h], 0) - value) <= inside.length, `${at} ${g}: subdistricts against the district`);
+    }));
+  }
+}
+
 const nationwide = JSON.parse(gitFile(administrativearea, latest.sourceCommit, 'data/provinces.geojson'));
 assert.deepEqual(new Set(nationwide.features.map(f => f.properties.id)), new Set(provinces));
 const areaIndex = gitFile(hospital, index.sourceCommit, 'data/area-index.json');
@@ -76,5 +100,6 @@ for (const code of provinces) {
   assert.deepEqual(new Set(mapped), new Set([...areas].filter(id => id.startsWith(`${code}/D/`))));
 }
 
+console.log(`PASS projection: ${projected.toLocaleString('en-US')} published figures reproduced by the browser's method`);
 console.log(`PASS hub check-trend: ${documents} documents, ${points.toLocaleString('en-US')} points`);
 console.log(`PASS ${latest.period}: ${areas.size * MEASURES.length} latest cells; ${Object.keys(freshCount).length} parent sums; province and district geometry keys`);

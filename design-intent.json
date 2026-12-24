@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Population",
-  "productVersion": "0.2.4",
+  "productVersion": "0.3.0",
   "group": "Living",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
@@ -8,13 +8,26 @@
   "colorSetId": "color-srgb-10",
   "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
   "locationIntelligenceProfileSha256": "5d4856041709735d3a04d4a510a88b551df86c211fdcab8a0707e8fe7c9efc3b",
-  "scaleFamilies": ["count", "delta"],
+  "scaleFamilies": [
+    "count",
+    "delta",
+    "confidence"
+  ],
   "seriesVariant": "soft",
-  "fontRoles": {"body": "Bai Jamjuree", "headingsThai": "IBM Plex Sans Thai Looped", "headingsEnglish": "Arvo", "counts": "JetBrains Mono"},
-  "question": "How did registered population change by age and month?",
-  "controls": "Separate map measure, view and date controls with area selects, a same-value map table and a monthly trend table.",
-  "routes": {"th": "./", "en": "./en/"},
-  "coverage": "Thailand, provinces and districts, with dates bound to the pinned pack.",
+  "fontRoles": {
+    "body": "Bai Jamjuree",
+    "headingsThai": "IBM Plex Sans Thai Looped",
+    "headingsEnglish": "Arvo",
+    "counts": "JetBrains Mono"
+  },
+  "question": "How did registered population change by age and month, and what is it likely to be by December 2030?",
+  "controls": "Map measure, view, date and projected-year controls with area selects; age-group tiles; two assumption choices with the recommended one marked; a same-value map table, a projection table and a monthly trend table.",
+  "routes": {
+    "th": "./",
+    "en": "./en/"
+  },
+  "coverage": "Thailand, provinces, districts and subdistricts, with dates bound to the pinned packs and the pinned published projection.",
   "projection": "Local equirectangular map, display only",
-  "colorDirection": "Count is low to high. Change is negative to zero to positive. All 41 exact samples have identical HEX values on both themes."
+  "colorDirection": "Count is low to high. Change is negative to zero to positive, measured or projected. All 41 exact samples have identical HEX values on both themes.",
+  "projectionStyle": "Projected years stand on the confidence canvas with a solid rule at the last measured December, a dashed line and the tested band (LUT samples 3 and 40, the same on both themes). Words name every projected figure. A changed assumption has its own dash and marker and no band."
 }
