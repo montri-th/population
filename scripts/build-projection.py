@@ -9,6 +9,11 @@ raw/receipts.json, the same answers scripts/build-subdistricts.py reads) and the
 The published projection of the country, the provinces and the districts comes from Administrative Area at a pinned commit;
 this build reproduces every one of its values from the same answers and stops when one differs. It never replaces them.
 
+Production changed the subdistrict it counts some parts of municipalities in and left the earlier months as they were. The same commit of
+Administrative Area holds those rows (AA_FILL): a `part` with its people by single age is put where it is counted today, in every December
+since 2013, before anything else is read; a `step`, whose people the register's files count elsewhere throughout, stays where it is in the
+figures, its people leave the ratios, and it becomes a signed hole, so the page compares those places on the same people at both ends.
+
 What is projected: people with an age in the register, by single year of age and sex, one December to the next.
 Method M9h (cohort-change ratios as ratios of sums; births = women 15-49 x the area's rate x its damped trend):
   country, province, district   the published set: three base years, each level raked to the one above
@@ -23,12 +28,18 @@ Generations (years of birth) are the same projection read along the birth year. 
 generation has at the base are carried to every start of the back-test, so Gen Z (13-28 at the base) is tested on the people
 who were 13-28 then. A generation that misses its limit at a level or in a class is not shown there.
 
+The range of a figure is the larger of two 80th percentiles of the misses: of the five recent starts tested here, on production's
+Decembers, and of every start since December 2010, on the register's own lines (data/projection/record.json, built by
+scripts/build-record.py on this module's code). It is never narrower further out. The gates of what is shown stay on the recent starts,
+the test they were set on; the misses the page quotes are those of every start since 2010.
+
 Rows the register has and production does not (data/register/fill.json, built from the register's own files by
 scripts/build-history.py) complete the measured Decembers and nothing else: a subdistrict's early Decembers become its own, and a
 district whose subdistricts do not add up to the register's row keeps the rest beside them (field `x`), so the district, its
 province and the country count what the register counted. No projection, parameter or test reads the rest of a district, and
-no filled December lies inside a base year. A part production leaves out of a subdistrict before a December is not added to the
-earlier years: it becomes a hole, and the page compares those years without it.
+none of these rows lies inside a base year.
+
+Order after a new December or a new AA_COMMIT: build-subdistricts.py, build-history.py, build-record.py, then this script.
 
 Outputs: data/projection/TH.json (index, country parameters, bands), data/projection/<PROVINCE>.json (parameters, projected figures and
 every measured December by single age), data/projection/years.json (the country and the provinces by December), data/places.json (every
@@ -79,6 +90,7 @@ GATE = {'id': 'G-T5-S', 'status': 'applied', 'record': 'set A of the TS-50 backt
 GENERATIONS = {'silent': (None, 1945), 'boomer': (1946, 1964), 'x': (1965, 1980), 'y': (1981, 1996), 'z': (1997, 2012), 'alpha': (2013, 2024), 'beta': (2025, None)}
 GEN_GATE = {'horizon': HORIZON, 'limits': {'silent': 0.08, 'boomer': 0.03, 'x': 0.03, 'y': 0.03, 'z': 0.03, 'alpha': 0.03, 'beta': 0.08}, 'coverage': [0.75, 0.85],
             'coverageOn': 'at least the first in both records; at most the second in the record that sets the range, since the range is the wider of two and holds more often in the other',
+            'on': 'the start of December 2020, the test the limits were set on',
             'note': 'born before the base: 3 %, the limit of the total; the two ends of life take 8 %, the limit of ages 0-14: Beta rests on projected births, Silent (80 and over at the base) on the deaths of a small group'}
 LEVELS = ('country', 'province', 'district', *[c[0] for c in CLASSES])
 GOLDEN = {'400114': 57070}              # M9 as written, five base years, December 2030, one person either way

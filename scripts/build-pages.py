@@ -2,7 +2,7 @@
 """Keep index.html on one release: every module of js/ in the import map, and one cache tag on every address.
 
   python3 scripts/build-pages.py                       rewrite the import map with the tag the page has
-  python3 scripts/build-pages.py --tag 20261225-r6     move the page to a new tag (then handoff/product-brief.json)
+  python3 scripts/build-pages.py --tag 20261225-r9     move the page to a new tag (then handoff/product-brief.json)
   python3 scripts/build-pages.py --check               stop when something is left behind
 """
 import argparse
