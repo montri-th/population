@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Population — a map (2D, or 3D columns) of where registered people increase or decrease, at which ages, in any December from 2013 to 2030 against December 2025, down to subdistricts; with every generation year by year and the projection step by step",
-  "productVersion": "0.5.2",
+  "productVersion": "0.5.3",
   "group": "Living",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
