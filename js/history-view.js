@@ -152,7 +152,7 @@ function roundsTable(v, name) {
 
 /**
  * The view. `name`: the tested area as the page names it · `own`: the open area is the tested one · `open`: the open area's name (HTML) ·
- * `who`: the group in words · `level`: what the open area's own level was tested on ({noun, p90}) when it is not `own`.
+ * `who`: the group in words · `level`: what the open area's own level was tried on ({noun, starts, since, p90}) when it is not `own`.
  */
 export function historyView({doc, id, own, group, picked, name, open, who, level, provinceName, folds = {}}) {
   const v = vintagesOf(doc, id, group), rec = recordOf(v), on = startOn(v, picked), round = v.starts.find(s => s.start === on);
@@ -164,8 +164,8 @@ export function historyView({doc, id, own, group, picked, name, open, who, level
   const answer = `<p class="bt-answer"><strong>${count}</strong> <span>${L(`ทายพลาดไม่เกิน ${limit}`, `were off by ${limit} or less`)}</span></p>`;
   const lead = L(`ลองทายจำนวน${who}ของ${name}ล่วงหน้า 5 ปี ปีละครั้งตั้งแต่ปี ${yearWord(rec.first)} · ครั้งที่พลาดมากที่สุดคือ ${missText(worst.five.error)} (ทายเมื่อ ${december(worst.start)}${worst.marked ? ' †' : ''})`,
     `${who.charAt(0).toUpperCase()}${who.slice(1)} in ${name}, five years ahead, one try a year since ${rec.first} · the worst was off by ${missText(worst.five.error)} (made in ${december(worst.start)}${worst.marked ? ' †' : ''})`);
-  const notOwn = own ? '' : `<p class="bt-note">${L(`ภาพนี้เป็นผลของ${esc(name)}${id === 'BKK' ? 'ทั้งหมด' : 'ทั้งจังหวัด'} เพราะลองทายย้อนไปถึงปี 2543 ไว้แค่ระดับจังหวัด · ${level.noun}ลองแล้ว 1 ครั้ง (ใช้ข้อมูลถึงปี 2563 ทายปี 2568) 9 ใน 10 แห่งพลาดไม่เกิน ${missText(level.p90)}`,
-    `This is ${esc(name)} as a whole, not ${open}: tries going back to 2000 were made for provinces only · ${level.noun} were tried once (2025 from data to 2020), and 9 in 10 were off by ${missText(level.p90)} or less`)}</p>`;
+  const notOwn = own ? '' : `<p class="bt-note">${L(`ภาพนี้เป็นผลของ${esc(name)}${id === 'BKK' ? 'ทั้งหมด' : 'ทั้งจังหวัด'} เพราะลองทายย้อนไปถึงปี 2543 ไว้แค่ระดับจังหวัด · ${level.noun}ลองทายตั้งแต่ปี ${yearWord(level.since)} แล้ว ${level.starts} ครั้ง 9 ใน 10 ครั้งพลาดไม่เกิน ${missText(level.p90)}`,
+    `This is ${esc(name)} as a whole, not ${open}: tries going back to 2000 were made for provinces only · ${level.noun} were tried ${level.starts} times since ${level.since}, and 9 times in 10 they were off by ${missText(level.p90)} or less`)}</p>`;
   const stepper = `<div class="bt-stepper" role="group" aria-label="${L('ครั้งที่ดู', 'Try on view')}"><button type="button" data-action="start" data-id="${at > 0 ? five[at - 1].start : ''}"${at > 0 ? '' : ' disabled'} aria-label="${L('ครั้งก่อนหน้า', 'Earlier try')}">‹</button>`
     + `<span class="bt-round"><b>${L('ทายเมื่อ', 'Made in')} ${december(round.start)}${round.marked ? ' †' : ''}</b> ${L(`${december(round.five.year)} จะมี ${people(round.five.value)} คน · จริง ${people(round.five.actual)} คน · ${offText(round.five.error)}`, `${people(round.five.value)} for ${december(round.five.year)} · actual ${people(round.five.actual)} · ${offText(round.five.error)}`)}</span>`
     + `<button type="button" data-action="start" data-id="${at < five.length - 1 ? five[at + 1].start : ''}"${at < five.length - 1 ? '' : ' disabled'} aria-label="${L('ครั้งถัดไป', 'Later try')}">›</button></div>`;

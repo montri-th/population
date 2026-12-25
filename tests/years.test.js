@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {GROUPS} from '../js/projection-model.js';
 import {directionOf} from '../js/readings.js';
 import {agesBorn, birthYear, createYears, flows, GROUP_AGES, groupsFrom, isModelled, largestMove, SPAN, YEARS, yearlySteps} from '../js/years.js';
+import {districtOf} from '../js/areas.js';
 import {buildState, read} from './helpers.js';
 
 const sum = list => [...list].reduce((s, v) => s + v, 0), measuredYears = YEARS.filter(y => !isModelled(y));
@@ -63,36 +64,54 @@ test('the register\'s own rows fill what production lacks: two districts of Bang
   // the แขวง drawn in 2017 have no figure of their own before it; their districts go on
   assert.deepEqual([years.group('BKK/S/104702', 2016, 'tot'), readings.of('BKK/S/104702', 'tot', 2016).state], [null, 'no_data']);
   for (const at of ['BKK/D/1009', 'BKK/D/1014', 'BKK/D/1026', 'BKK/D/1034', 'BKK/D/1044', 'BKK/D/1047', 'BKK/D/1050', 'UTT/D/5304']) near(years.group(at, 2017, 'tot') / years.group(at, 2016, 'tot'), 1, 0.03, at);
-  // one gap is left: a part of a subdistrict production does not count before December 2023
-  assert.deepEqual(national.holes.map(h => [h.before, h.parts, h.label.th, h.in]), [[2023, [], 'ส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่', ['TH', 'PKN', 'PKN/D/7702', 'PKN/S/770206']]]);
-  assert.deepEqual([sum(national.holes[0].first), sum(national.holes[0].base), sum(fill.gaps['PKN/S/770206'].rows['2023-12'])], [1466, 1431, 1466]);
-  assert.deepEqual([years.seams('TH'), years.seams('BKK'), years.seams('UTT'), years.seams('KKN')], [[], [], [], []], 'the country and Bangkok are whole, so their lines do not break');
-  for (const at of ['PKN', 'PKN/D/7702', 'PKN/S/770206']) assert.deepEqual(years.seams(at).map(s => [s.before, s.people]), [[2023, 1466]], at);
+  assert.deepEqual([years.seams('TH'), years.seams('BKK'), years.seams('UTT'), years.seams('KKN'), years.seams('PKN')], [[], [], [], [], []], 'every place is whole, so no line breaks for want of data');
 });
 
-test('an early December is compared on the places both ends have', () => {
-  const sub = readings.of('PKN/S/770206', 'tot', 2020), whole = years.group('PKN/S/770206', SPAN.base, 'tot');
-  assert.deepEqual([sub.before, sub.after, sub.share.toFixed(1)], [9726, whole - 1431, '0.3']);
-  assert.equal(readings.of('PKN/S/770206', 'tot', 2023).after, whole, 'from December 2023 on the whole subdistrict');
-  assert.equal(readings.of('TH', 'tot', 2015).after, years.group('TH', SPAN.base, 'tot') - 1431);
-  // Bangkok is whole in every December now: the change is the register's own
+test('every December is on today\'s count: parts production counted elsewhere, or not at all, stand where it counts them now (0.6.0)', () => {
+  const parts = Object.fromEntries(national.recounts.map(r => [r.id, r]));
+  assert.deepEqual(national.recounts.map(r => [r.id, r.from, r.to, r.changed, r.years?.length ?? 'step']), [
+    ['sam-krathai', null, 'PKN/S/770206', '2023-07', 10], ['laem-chabang', 'CBI/S/200701', 'CBI/S/200401', '2023-07', 10], ['map-ta-phut', 'RYG/S/210102', 'RYG/S/210802', '2023-07', 10],
+    ['mae-khri', 'PLG/S/930901', 'PLG/S/930401', '2020-06', 7], ['mae-khri-khok-sak', 'PLG/S/930403', 'PLG/S/930903', '2023-07', 3], ['tha-makham', 'KRI/S/710104', 'KRI/S/710604', '2023-07', 'step']]);
+  // the year production changed is a year like the others now
+  for (const r of national.recounts.filter(x => !x.step)) for (const id of [r.to, r.from, districtOf(r.to), r.from && districtOf(r.from)].filter(Boolean)) {
+    const last = r.years.at(-1), was = years.group(id, last, 'tot'), now = years.group(id, last + 1, 'tot');
+    assert.ok(Math.abs(now / was - 1) < 0.06, `${r.id} ${id}: ${was} → ${now}`);
+  }
+  assert.deepEqual([years.group('CBI/D/2004', 2020, 'tot'), years.group('CBI/D/2007', 2020, 'tot'), parts['laem-chabang'].people[7]], [315530, 308460, 15071]);
+  assert.deepEqual(['CBI/D/2004', 'CBI/D/2007', 'CBI/S/200401', 'CBI', 'TH', 'KKN'].map(at => years.recountsOf(at).map(r => `${r.id} ${r.way}`).join()),
+    ['laem-chabang in', 'laem-chabang out', 'laem-chabang in', '', 'sam-krathai in', ''], 'a part that moves inside a province changes no province figure');
+  assert.deepEqual([years.filledIn('PKN/S/770206'), years.filledIn('PKN'), years.group('PKN/S/770206', 2020, 'tot')], [[2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022], [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022], 9726 + 1472]);
+});
+
+test('people production moved who are no part of their own: an early December is compared on the same people at both ends', () => {
+  // a step: counted in ท่าล้อ since July 2023 and in ท่ามะขาม by the register's files, 1,326 people in December 2023 and 1,286 in 2025
+  assert.deepEqual(national.holes.map(h => [h.before, h.step, h.way, h.in, sum(h.first), sum(h.base)]), [[2023, 'tha-makham', 'in', ['KRI/S/710604', 'KRI/D/7106'], 1326, 1286], [2023, 'tha-makham', 'out', ['KRI/S/710104', 'KRI/D/7101'], -1326, -1286]]);
+  for (const [at, before, sign] of [['KRI/S/710604', 8971, -1], ['KRI/S/710104', 15729, 1], ['KRI/D/7106', 106564, -1], ['KRI/D/7101', 162524, 1]]) {
+    const whole = years.group(at, SPAN.base, 'tot'), then = readings.of(at, 'tot', 2020);
+    assert.deepEqual([then.before, then.after], [before, whole + sign * 1286], at);
+    assert.equal(readings.of(at, 'tot', 2023).after, whole, `${at}: from December 2023 on as it is counted`);
+    assert.deepEqual(years.seams(at).map(s => [s.before, s.people, s.way]), [[2023, 1326, sign < 0 ? 'in' : 'out']], at);
+    // the year of the step is like its neighbours once they are set aside
+    const steps = Object.fromEntries(yearlySteps(years, at).map(s => [s.year, s.total - years.group(at, s.year - 1, 'tot')]));
+    assert.equal(steps[2023], years.group(at, 2023, 'tot') + sign * 1326 - years.group(at, 2022, 'tot'), at);
+    assert.ok(Math.abs(steps[2023]) < 0.011 * before, `${at} ${JSON.stringify(steps)}`);
+    // the nationwide lists read the same like-for-like change
+    const place = readings.ofPlace(at, 'tot', false, {then: [before, 0, 0, 0], base: years.groups(at, SPAN.base)});
+    assert.equal(place.change, then.change, at);
+  }
+  assert.deepEqual([years.seams('KRI'), years.recountsOf('KRI')], [[], []], 'inside the province nothing moved');
+  assert.equal(readings.of('TH', 'tot', 2015).after, years.group('TH', SPAN.base, 'tot'));
   const bangkok = readings.of('BKK', 'tot', 2015);
   assert.deepEqual([bangkok.before, bangkok.after, bangkok.share.toFixed(1)], [5512829, years.group('BKK', SPAN.base, 'tot'), '-4.2']);
-  // without the part that starts to be counted, the year to December 2023 is like its neighbours
-  const steps = Object.fromEntries(yearlySteps(years, 'PKN/S/770206').map(s => [s.year, s.total - years.group('PKN/S/770206', s.year - 1, 'tot')]));
-  assert.equal(steps[2023], years.group('PKN/S/770206', 2023, 'tot') - 1466 - years.group('PKN/S/770206', 2022, 'tot'));
-  assert.ok(Math.abs(steps[2023]) < 100, JSON.stringify(steps));
-  // the nationwide lists read the same like-for-like change
-  const place = readings.ofPlace('PKN/S/770206', 'tot', false, {then: [9726, 0, 0, 0], base: years.groups('PKN/S/770206', SPAN.base)});
-  assert.equal(place.change, sub.change);
   assert.deepEqual([readings.of('BKK/S/103401', 'tot', 2015).state, readings.of('BKK/S/103401', 'tot', 2017).state], ['no_data', 'measured']);
 });
 
-test('a register that moved a tenth or more in one year is named with its year, and a hole is not such a move', () => {
-  const moved = largestMove(years, 'PLG/D/9304', 2013, 2025);
-  assert.deepEqual([moved.year, moved.rate.toFixed(1)], [2020, '24.8']);
-  assert.equal(largestMove(years, 'PLG/D/9304', 2020, 2025), null);
-  for (const at of ['TH', 'BKK', 'BKK/D/1047', 'UTT/D/5304', 'KKN', 'BKK/S/103401', 'PKN/S/770206']) assert.equal(largestMove(years, at, 2013, 2025), null, at);
+test('a register that moved a tenth or more in one year is named with its year; no district did, and a step is not such a move', () => {
+  const moved = largestMove(years, 'PLK/S/650106', 2013, 2025);
+  assert.deepEqual([moved.year, moved.rate.toFixed(1)], [2020, '-29.6']);
+  assert.equal(largestMove(years, 'PLK/S/650106', 2020, 2025), null);
+  for (const at of ['TH', 'BKK', 'UTT/D/5304', 'KKN', 'BKK/S/103401', 'PKN/S/770206', 'KRI/S/710604']) assert.equal(largestMove(years, at, 2013, 2025), null, at);
+  for (const code of codes) for (const id of areas.districtsOf(code)) assert.equal(largestMove(years, id, 2013, 2025), null, id);
 });
 
 test('projected Decembers are the published figures, and a generation is the same people read along the birth year', () => {

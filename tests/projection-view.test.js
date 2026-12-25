@@ -33,8 +33,8 @@ test('a projected figure has three significant figures, a range shares one scale
 test('the first finding is one sentence: the figure, its range and the change, or that the change cannot be told', () => {
   assert.equal(findingText(outlook('KKN'), 'th'), 'ธ.ค. 2573 คาดว่าจะเหลือราว 1.70 ล้านคน (ช่วง 1.69–1.72 ล้าน) ลดลงราว 57,200 คน หรือ 3.3% จาก ธ.ค. 2568');
   assert.equal(findingText(outlook('KKN'), 'en'), 'Dec 2030: about 1.70 million people (range 1.69–1.72 million), 57,200 or 3.3% fewer than in Dec 2025');
-  assert.equal(findingText(outlook('KKN', 'g60'), 'th'), 'ธ.ค. 2573 คาดว่าจะมีคนอายุ 60 ปีขึ้นไปราว 469,000 คน (ช่วง 464,000–473,000) เพิ่มขึ้นราว 74,200 คน หรือ 19% จาก ธ.ค. 2568');
-  assert.match(findingText(outlook('KKN/S/400114'), 'th'), /ราว 56,700 คน \(ช่วง 54,800–58,800\) ใกล้เคียงกับ 55,095 คนเมื่อ ธ\.ค\. 2568 จึงยังบอกไม่ได้ว่าจะเพิ่มหรือลด/);
+  assert.equal(findingText(outlook('KKN', 'g60'), 'th'), 'ธ.ค. 2573 คาดว่าจะมีคนอายุ 60 ปีขึ้นไปราว 469,000 คน (ช่วง 457,000–481,000) เพิ่มขึ้นราว 74,200 คน หรือ 19% จาก ธ.ค. 2568');
+  assert.match(findingText(outlook('KKN/S/400114'), 'th'), /ราว 56,700 คน \(ช่วง 54,300–59,400\) ใกล้เคียงกับ 55,095 คนเมื่อ ธ\.ค\. 2568 จึงยังบอกไม่ได้ว่าจะเพิ่มหรือลด/);
   for (const at of ['TH', 'KKN', 'KKN/D/4001', 'KKN/S/400114']) for (const g of GROUPS) {
     const o = outlook(at, g);
     assert.equal(o.status, 'projected', `${at} ${g}`);
@@ -51,7 +51,7 @@ test('a subdistrict is read from its own file: every measured December since 201
   assert.deepEqual([o.low[4], o.high[4]], bandOf(own.v[1][4], index.bands.g0_14[own.k][4]));
   const pyramid = province('KKN').areas['KKN/S/400114'].pyr.at(-1);
   assert.equal(GROUPS.slice(1).reduce((s, g) => s + groupOfPyramid(pyramid, g), 0), groupOfPyramid(pyramid, 'tot'));
-  assert.match(sureText(o, 'th'), /^9 ใน 10 ตำบลที่มีชายวัย 19–23 ปีมากผิดปกติ พลาดไม่เกิน .* เมื่อลองทายปี 2568 จากข้อมูลถึงปี 2563 \(มักพลาดราว 3\.0%\)$/);
+  assert.match(sureText(o, 'th'), /^ลองทายตำบลที่มีชายวัย 19–23 ปีมากผิดปกติล่วงหน้า 5 ปีมาแล้ว 11 ครั้งตั้งแต่ปี 2553 ปกติพลาดราว 3\.4% · 9 ใน 10 ครั้งพลาดไม่เกิน 9\.3%$/);
   assert.deepEqual(cautions(o, index, 'th').map(c => c.id), ['special']);
   assert.ok(!/ค่าย|ทหาร|army|camp|soldier/i.test(cautions(o, index, 'th')[0].text + cautions(o, index, 'en')[0].text), 'a sign in the figures, no claim about an institution');
 });
@@ -60,7 +60,7 @@ test('areas that miss the test say why and carry no figure; a small one gives it
   const held = outlook('CBI/S/200401');
   assert.equal(held.status, 'withheld');
   assert.equal(held.value, undefined);
-  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้ปกติทายพลาดราว 4\.2% เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้/);
+  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 3\.5% ในปีเดียว ตำบลแบบนี้ปกติทายพลาดราว 3\.9% เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้/);
   assert.ok(!thai.test(withheldText(held, index, 'en')));
   assert.ok(!/proj-line|proj-band/.test(outlookChart(held, {lang: 'th'})), 'measured only');
   const byDistrict = Object.entries(province('CBI').file.areas).find(([, a]) => a.k === 6 && a.u < 0.03)[0];
@@ -73,11 +73,12 @@ test('areas that miss the test say why and carry no figure; a small one gives it
 });
 
 test('sizes read as people, and Bangkok keeps its own words for districts and subdistricts', () => {
-  const peers = at => sureText(outlook(at), 'th').match(/^9 ใน 10 (.*?) ?พลาด/)[1];
+  const peers = at => sureText(outlook(at), 'th').match(/^ลองทาย(.*?)ล่วงหน้า/)[1];
   assert.equal(peers('AYA/S/140404'), 'ตำบลขนาดไม่ถึง 2,500 คน');
   assert.equal(peers('MSN/S/580105'), 'ตำบลขนาด 5,000–9,999 คน');
   assert.equal(peers('BKK/S/104702'), 'แขวงและตำบลขนาด 20,000 คนขึ้นไป');
-  assert.match(sureText(outlook('BKK/S/104702'), 'en'), /^9 in 10 subdistricts of 20,000 people or more were off by/);
+  assert.deepEqual([peers('KKN'), peers('KKN/D/4001'), peers('TH')], ['ทุกจังหวัด', 'ทุกอำเภอและเขต', 'ทุกจังหวัด']);
+  assert.match(sureText(outlook('BKK/S/104702'), 'en'), /^Tried 11 times since 2010, five years ahead: subdistricts of 20,000 people or more were usually off by about [\d.]+%, and 9 times in 10 by [\d.]+% or less\.$/);
   const held = Object.keys(province('BKK').file.areas).find(id => outlook(id)?.status === 'withheld');
   assert.match(withheldText(outlook(held), index, 'th'), /^ยังไม่แสดงตัวเลขอนาคตของแขวงนี้ เพราะ/);
   const moved = {...outlook('KKN/D/4001'), moved: index.districtMoves.districts['BKK/D/1001'], thai: thaiLevels('BKK/D/1001')};
@@ -106,7 +107,7 @@ test('the chart draws a border where measuring stops, the projection dashed on i
 test('a changed assumption shows the recommended line as its reference, no band, and says it has not been tested', () => {
   const at = 'KKN/S/400114', o = outlook(at), {file} = province('KKN'), state = {mig: 'none', births: 'trend'};
   const values = changedRows(index, file, at, settingOf(state)).map(r => r[0]);
-  assert.equal(Math.round(values.at(-1)), 53719);
+  assert.equal(Math.round(values.at(-1)), 53718);
   assert.equal(changedRows(index, file, at, settingOf({mig: 'now', births: 'trend'})), null);
   const html = outlookChart(o, {changed: values, lang: 'th'});
   assert.ok(html.includes('proj-line') && html.includes('proj-changed') && !html.includes('proj-band'));

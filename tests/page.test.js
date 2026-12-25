@@ -3,11 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {contextOf} from '../js/context.js';
-import {decembersText, renderPanel, shortFinding} from '../js/panel.js';
+import {decembersText, monthlyJumps, renderPanel, shortFinding} from '../js/panel.js';
 import {tableHeads, tableRows, trayView} from '../js/tray.js';
 import {buildState, plain, read} from './helpers.js';
 
-const state = await buildState({provinces: ['KKN', 'BKK', 'TRT', 'AYA', 'PKN'], places: true});
+const state = await buildState({provinces: ['KKN', 'BKK', 'TRT', 'AYA', 'PKN', 'CBI', 'KRI'], places: true});
 const at = (place, more = {}) => contextOf({...state, at: place, ...more});
 const panel = (place, more) => renderPanel(at(place, more)), tray = (place, tab, more) => trayView(at(place, more), tab, new Map()).html;
 const root = new URL('../', import.meta.url), text = path => readFileSync(new URL(path, root), 'utf8');
@@ -47,17 +47,37 @@ test('Bangkok before December 2017 is whole: the register\'s own rows fill its t
   assert.match(text('index.html'), /data-span="ahead"[^>]*>อนาคต<\/button>/);
 });
 
-test('the one gap that is left is named, and an early year is compared without it', () => {
-  const words = plain(panel('PKN/S/770206', {year: 2020}));
-  assert.match(words, /\+0\.3% คนในทะเบียนเพิ่มขึ้น 28 คน เป็น 9,754 คน/);
-  assert.match(words, /ไม่รวมส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่ เพราะมีข้อมูลตั้งแต่ ธ\.ค\. 2566 เท่านั้น/);
-  assert.match(plain(panel('PKN', {year: 2025})) + plain(tray('PKN', 'generations')), /ก่อน ธ\.ค\. 2566 ยังไม่มีข้อมูลส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่ \(1,466 คน\) เส้นจึงขาดช่วง/);
-  assert.ok(!/ยังไม่มีข้อมูลส่วนของตำบลสามกระทาย/.test(plain(panel('TH', {year: 2025})) + plain(tray('TH', 'generations'))), 'too small a part of the country to break its line');
+test('parts production counted elsewhere before: earlier years are on today\'s count, and the page says so in a line (0.6.0)', () => {
+  const joined = plain(panel('CBI/D/2004', {year: 2020})), left = plain(panel('CBI/D/2007', {year: 2020})), filled = plain(panel('PKN/S/770206', {year: 2020}));
+  assert.match(joined, /\+7\.2% คนในทะเบียนเพิ่มขึ้น 22,773 คน เป็น 338,303 คน/);
+  assert.match(joined, /ธ\.ค\. 2563–2565 รวมส่วนของตำบลบางละมุงในเทศบาลนครแหลมฉบังไว้แล้ว เหมือนที่นับวันนี้ \(ตอนนั้นระบบนับไว้ที่อำเภอศรีราชา\)/);
+  assert.match(left, /\+7\.8% คนในทะเบียนเพิ่มขึ้น 23,995 คน/);
+  assert.match(left, /ธ\.ค\. 2563–2565 ไม่รวมส่วนของตำบลบางละมุงในเทศบาลนครแหลมฉบัง เพราะวันนี้นับที่อำเภอบางละมุง/);
+  assert.match(filled, /−0\.1% คนในทะเบียนลดลง 13 คน เหลือ 11,185 คน/);
+  assert.match(filled, /ธ\.ค\. 2563–2565 เติมส่วนที่ขาดด้วยไฟล์ของกรมการปกครองแล้ว/);
+  assert.ok(!/แหลมฉบัง/.test(plain(panel('CBI', {year: 2020})) + plain(panel('CBI/D/2004', {year: 2024}).split('ปีต่อปี')[0])), 'nothing to say where nothing was moved');
+});
+
+test('people moved who are no part of their own: compared alike at both ends, and named as a change of place, not of people', () => {
+  const into = plain(panel('KRI/S/710604', {year: 2020})), out = plain(panel('KRI/D/7101', {year: 2020}));
+  assert.match(into, /\+1\.9% คนในทะเบียนเพิ่มขึ้น 167 คน เป็น 9,138 คน .* ไม่นับคนราว 1,300 คนของตำบลท่ามะขามที่เปลี่ยนมานับที่นี่ตั้งแต่ ธ\.ค\. 2566/);
+  assert.match(out, /นับรวมคนราว 1,300 คนที่เปลี่ยนไปนับที่ตำบลท่าล้อตั้งแต่ ธ\.ค\. 2566/);
+  assert.match(plain(tray('KRI/D/7106', 'generations')), /ตั้งแต่ ธ\.ค\. 2566 ที่นี่นับรวมคนราว 1,300 คนของตำบลท่ามะขามด้วย เป็นการเปลี่ยนที่นับ ไม่ใช่คนย้ายเข้า เส้นจึงขาดช่วง/);
+  assert.match(plain(tray('KRI/S/710104', 'generations')), /ตั้งแต่ ธ\.ค\. 2566 คนราว 1,300 คนของที่นี่ไปนับที่ตำบลท่าล้อ เป็นการเปลี่ยนที่นับ ไม่ใช่คนย้ายออก/);
+});
+
+test('the monthly line is production\'s own, so the month a part changed place is explained under it', () => {
+  const words = place => monthlyJumps(at(place), m => m);
+  assert.deepEqual(words('CBI/D/2004'), ['2023-07 เส้นขยับขึ้นเพราะย้ายส่วนของตำบลบางละมุงในเทศบาลนครแหลมฉบัง (ราว 16,000 คน) มานับที่นี่ ไม่ใช่คนย้ายเข้า']);
+  assert.deepEqual(words('CBI/D/2007'), ['2023-07 เส้นขยับลงเพราะย้ายส่วนของตำบลบางละมุงในเทศบาลนครแหลมฉบัง (ราว 16,000 คน) ไปนับที่ตำบลบางละมุง ไม่ใช่คนย้ายออก']);
+  assert.deepEqual(words('PKN'), ['2023-07 เส้นขยับขึ้นเพราะระบบเริ่มนับส่วนของตำบลสามกระทายในเทศบาลตำบลไร่ใหม่ (ราว 1,500 คน) ไม่ใช่คนย้ายเข้า']);
+  assert.deepEqual(words('KRI/S/710604'), ['2023-07 เส้นขยับขึ้นเพราะย้ายคนของตำบลท่ามะขาม (ราว 1,300 คน) มานับที่นี่ ไม่ใช่คนย้ายเข้า']);
+  assert.deepEqual([words('CBI'), words('TH'), words('KKN/D/4001')], [[], [], []]);
 });
 
 test('an area without a projection says why, shows what was measured and sends to the district', () => {
   const html = panel('KKN/S/400101'), words = plain(html);
-  assert.match(words, /ตัวเลขจริง 96,600 คนในทะเบียน ยังไม่แสดงตัวเลขอนาคตของตำบลนี้ เพราะทะเบียนเคยเปลี่ยนถึง 3\.1% ในปีเดียว ตำบลแบบนี้ปกติทายพลาดราว 4\.2% เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้/);
+  assert.match(words, /ตัวเลขจริง 96,600 คนในทะเบียน ยังไม่แสดงตัวเลขอนาคตของตำบลนี้ เพราะทะเบียนเคยเปลี่ยนถึง 3\.1% ในปีเดียว ตำบลแบบนี้ปกติทายพลาดราว 3\.9% เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้/);
   assert.match(html, /data-action="open" data-id="KKN\/D\/4001">ดูทั้งอำเภอแทน/);
   assert.ok(!/proj-line|proj-band|is-ahead/.test(html));
   assert.match(plain(tray('KKN/S/400101', 'method')), /ที่นี่ยังไม่แสดงตัวเลขอนาคต ลองเปิดระดับอำเภอหรือจังหวัดแทน/);
@@ -96,16 +116,17 @@ test('the method works the open area through: a birth year one year older, the n
   assert.match(words, /1 ทุกคนแก่ขึ้นปีละ 1 ปี ปีเกิด ‹ 2548 › คนที่เกิดราวปี 2548 ในขอนแก่น/);
   assert.match(words, /ดูจาก 3 ปีล่าสุด คนอายุ 20 ปีทุก 100 คน ปีต่อมาเหลือ 97\.1 คน/);
   assert.match(words, /หญิงอายุ 15–49 ปี ราว 411,000 คน × เด็กเกิดราว 20\.5 คนต่อหญิง 1,000 คน = เด็กราว 8,430 คนใน ธ\.ค\. 2569/);
-  assert.match(words, /ใช้ข้อมูลถึง ธ\.ค\. 2563 ทาย ธ\.ค\. 2568 แล้วเทียบกับตัวเลขจริงของ 77 จังหวัด/);
-  assert.match(words, /ทุกวัย ปกติพลาดราว 0\.4% 9 ใน 10 ไม่เกิน 1\.1%/);
+  assert.match(words, /ลองทายล่วงหน้า 5 ปี 11 ครั้งตั้งแต่ปี 2553 แล้วเทียบกับตัวเลขจริงของ 77 จังหวัด/);
+  assert.match(words, /ทุกวัย ปกติพลาดราว 0\.4% 9 ใน 10 ไม่เกิน 1\.4%/);
   assert.match(plain(tray('KKN/S/400114', 'method')), /5 ปีล่าสุด/, 'a subdistrict takes five base years');
 });
 
 test('nationwide lists rank by people and mark the registers that jumped', () => {
   const words = plain(tray('TH', 'areas', {scope: 'district'}));
   assert.match(words, /15 อันดับที่เพิ่มและลดมากที่สุด จาก 928 เขตและอำเภอ นับเป็นจำนวนคน · † ทะเบียนเคยเปลี่ยนเกิน 3%/);
-  assert.match(words, /บางละมุง †/);
-  assert.match(plain(tray('TH', 'areas', {scope: 'subdistrict'})), /จาก 7,083 แขวงและตำบล/, 'the 353 withheld are not in the list');
+  assert.match(words, /นิคมพัฒนา †/);
+  assert.ok(!/บางละมุง †/.test(words), 'its jump was a part counted elsewhere before');
+  assert.match(plain(tray('TH', 'areas', {scope: 'subdistrict'})), /จาก 7,097 แขวงและตำบล/, 'the 339 withheld are not in the list');
 });
 
 test('the table says everything the map says, in its order', () => {

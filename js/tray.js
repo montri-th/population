@@ -111,9 +111,9 @@ function methodView(c) {
   const level = years.testedAs(at), group = index.tested[level === 'country' ? 'province' : level];
   const tests = [...GROUPS.map(g => ({name: esc(GROUP_WORDS[g].tile), mdape: group[g].mdape, p90: group[g].p90})),
     ...years.generations.filter(id => years.generationShown(at, id)).map(id => { const t = years.generationTest(at, id); return {name: esc(generationName(id)), mdape: t.mdape, p90: t.p90}; })];
-  const peers = kind === 'country' || kind === 'province' ? L('77 จังหวัด', 'the 77 provinces') : kind === 'district' ? L('928 เขตและอำเภอ', 'the 928 districts') : L(`${num(group.tot.n)} ตำบลและแขวงกลุ่มเดียวกัน`, `${num(group.tot.n)} subdistricts of the same class`);
+  const peers = kind === 'country' || kind === 'province' ? L('77 จังหวัด', 'the 77 provinces') : kind === 'district' ? L('928 เขตและอำเภอ', 'the 928 districts') : L(`${num(index.counts.classes[level])} ตำบลและแขวงกลุ่มเดียวกัน`, `${num(index.counts.classes[level])} subdistricts of the same class`);
   const parent = parentOf(at);
-  return method({years, at, name: c.areas.html(at, {word: kind !== 'province'}), parent: parent ? c.areas.html(parent, {word: parent !== 'TH'}) : '', cube: c.cube, bornIn: c.bornIn, tests, peers});
+  return method({years, at, name: c.areas.html(at, {word: kind !== 'province'}), parent: parent ? c.areas.html(parent, {word: parent !== 'TH'}) : '', cube: c.cube, bornIn: c.bornIn, tests, peers, tries: group.tot.starts, since: Number(index.range.since.slice(0, 4))});
 }
 
 // ---- the long test ----
@@ -121,7 +121,7 @@ function historyTab(c) {
   const {years, at, index} = c, kind = kindOf(at), tested = c.history ? testedAreaOf(c.history, at) : null;
   if (!tested || (!tested.own && !c.ready)) return `<p class="hint">${L('กำลังโหลดผลทายอดีต…', 'Loading the past tries…')}</p>`;
   const bangkok = provinceOf(at) === 'BKK', klass = years.testedAs(at), own = tested.own ? null : index.tested[klass][c.group];
-  const level = own && {p90: own.p90, noun: kind === 'district' ? L(bangkok ? 'ระดับเขต' : 'ระดับอำเภอ', 'districts') : L(bangkok ? 'แขวงแบบเดียวกัน' : 'ตำบลแบบเดียวกัน', 'subdistricts of its kind')};
+  const level = own && {p90: own.p90, starts: own.starts, since: Number(index.range.since.slice(0, 4)), noun: kind === 'district' ? L(bangkok ? 'ระดับเขต' : 'ระดับอำเภอ', 'districts') : L(bangkok ? 'แขวงแบบเดียวกัน' : 'ตำบลแบบเดียวกัน', 'subdistricts of its kind')};
   return historyView({doc: c.history, id: tested.id, own: tested.own, group: c.group, picked: c.start, level, folds: c.folds,
     name: c.areas.name(tested.id), open: c.areas.html(at, {word: true}), who: GROUP_WORDS[c.group].who, provinceName: id => c.areas.name(id)});
 }

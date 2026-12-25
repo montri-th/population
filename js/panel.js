@@ -40,8 +40,50 @@ const compact = (v, ahead) => amount(v, ahead).replace(' million', 'M');
 const withPeople = text => peopleText(text, LANG_ID);
 export const spanText = year => (isModelled(year) ? `${december(SPAN.base)} → ${december(year)}` : year === SPAN.base ? december(year) : `${december(year)} → ${december(SPAN.base)}`);
 const yearsWord = year => { const n = Math.abs(year - SPAN.base); return isModelled(year) ? L(`อีก ${n} ปี`, `${n} ${n === 1 ? 'year' : 'years'} ahead`) : L(`${n} ปีที่ผ่านมา`, `the last ${n} ${n === 1 ? 'year' : 'years'}`); };
-/** What the source has no figures for before a December: the places, or the part of one subdistrict the hole names itself. */
-const partsText = (c, hole) => (hole.label ? L(hole.label.th, hole.label.en) : hole.parts.map(id => c.areas.name(id, {word: true}) || c.areas.name(parentOf(id), {word: true})).join(L('และ', ' and ')));
+/** What the source has no figures for before a December: the places. */
+const partsText = (c, hole) => hole.parts.map(id => c.areas.name(id, {word: true}) || c.areas.name(parentOf(id), {word: true})).join(L('และ', ' and '));
+const wordOf = (c, id) => c.areas.name(id, {word: true}) || c.areas.name(parentOf(id), {word: true});
+const roughly = n => num(Math.round(n / 10 ** Math.max(0, String(Math.round(n)).length - 2)) * 10 ** Math.max(0, String(Math.round(n)).length - 2));
+/** The subdistricts of a step: {from, to, people: “1,300”}. */
+const stepOf = (c, hole) => { const r = c.years.recountsOf(c.at).find(x => x.id === hole.step); return {from: wordOf(c, r.from), to: wordOf(c, r.to), people: roughly(hole.people)}; };
+/** Why the line of an area breaks at a December, and how earlier years are compared. Plain text. */
+function seamText(c, s) {
+  if (!s.step) return L(`ก่อน ${december(s.before)} ยังไม่มีข้อมูล${partsText(c, s)} (${num(s.people)} คน) เส้นจึงขาดช่วง และไม่นับส่วนนี้เมื่อเทียบกับปีก่อนหน้านั้น`,
+    `There are no figures for ${partsText(c, s)} (${num(s.people)} people) before ${december(s.before)}, so the line breaks there and earlier years are compared without it`);
+  const {from, to, people} = stepOf(c, s);
+  return s.way === 'in' ? L(`ตั้งแต่ ${december(s.before)} ที่นี่นับรวมคนราว ${people} คนของ${from}ด้วย เป็นการเปลี่ยนที่นับ ไม่ใช่คนย้ายเข้า เส้นจึงขาดช่วง และไม่นับคนกลุ่มนี้เมื่อเทียบกับปีก่อนหน้านั้น`,
+    `Since ${december(s.before)} about ${people} people of ${from} are counted here: a change of where they are counted, not people moving in. The line breaks there and earlier years are compared without them`)
+    : L(`ตั้งแต่ ${december(s.before)} คนราว ${people} คนของที่นี่ไปนับที่${to} เป็นการเปลี่ยนที่นับ ไม่ใช่คนย้ายออก เส้นจึงขาดช่วง และนับรวมคนกลุ่มนี้เมื่อเทียบกับปีก่อนหน้านั้น`,
+      `Since ${december(s.before)} about ${people} people of this area are counted in ${to}: a change of where they are counted, not people moving out. The line breaks there and earlier years are compared with them`);
+}
+/** The same beside the finding of an early year, in a few words. */
+function apartText(c, s) {
+  if (!s.step) return L(`ไม่รวม${partsText(c, s)} เพราะมีข้อมูลตั้งแต่ ${december(s.before)} เท่านั้น`, `Leaves out ${partsText(c, s)}, which has figures only from ${december(s.before)}`);
+  const {from, to, people} = stepOf(c, s);
+  return s.way === 'in' ? L(`ไม่นับคนราว ${people} คนของ${from}ที่เปลี่ยนมานับที่นี่ตั้งแต่ ${december(s.before)}`, `Leaves out about ${people} people of ${from} counted here since ${december(s.before)}`)
+    : L(`นับรวมคนราว ${people} คนที่เปลี่ยนไปนับที่${to}ตั้งแต่ ${december(s.before)}`, `Holds about ${people} people counted in ${to} since ${december(s.before)}`);
+}
+/** Parts of municipalities production once counted elsewhere: the Decembers of this page are on today's count. Plain text, one line each. */
+export function recountTexts(c, {from = SPAN.first} = {}) {
+  const other = id => (kindOf(c.at) === 'subdistrict' ? wordOf(c, id) : wordOf(c, parentOf(id)));
+  return c.years.recountsOf(c.at).filter(r => r.from && !r.step).flatMap(r => {
+    const years = r.years.filter(y => y >= from);
+    if (!years.length) return [];
+    return r.way === 'in' ? L(`${decembersText(years)} รวม${r.th}ไว้แล้ว เหมือนที่นับวันนี้ (ตอนนั้นระบบนับไว้ที่${other(r.from)})`,
+      `${decembersText(years)} hold ${r.en}, as today (it was counted in ${other(r.from)} then)`)
+      : L(`${decembersText(years)} ไม่รวม${r.th} เพราะวันนี้นับที่${other(r.to)}`, `${decembersText(years)} leave out ${r.en}, which is counted in ${other(r.to)} today`);
+  });
+}
+/** Why the monthly line jumps: the months are production's own, so a part shows the month it changed place. Plain text. */
+export function monthlyJumps(c, monthText) {
+  const all = c.years.group(c.at, SPAN.base, 'tot') ?? Infinity;
+  return c.years.recountsOf(c.at).filter(r => r.people.at(r.step ? 0 : -1) >= all / 1000).map(r => {
+    const people = roughly(r.people.at(r.step ? 0 : -1)), at = monthText(r.changed), who = r.step ? L(`คนของ${wordOf(c, r.from)}`, `people of ${wordOf(c, r.from)}`) : L(r.th, r.en);
+    if (r.way === 'out') return L(`${at} เส้นขยับลงเพราะย้าย${who} (ราว ${people} คน) ไปนับที่${wordOf(c, r.to)} ไม่ใช่คนย้ายออก`, `${at}: the line drops because ${who} (about ${people}) came to be counted in ${wordOf(c, r.to)}, not because people moved out`);
+    return r.from ? L(`${at} เส้นขยับขึ้นเพราะย้าย${who} (ราว ${people} คน) มานับที่นี่ ไม่ใช่คนย้ายเข้า`, `${at}: the line rises because ${who} (about ${people}) came to be counted here, not because people moved in`)
+      : L(`${at} เส้นขยับขึ้นเพราะระบบเริ่มนับ${who} (ราว ${people} คน) ไม่ใช่คนย้ายเข้า`, `${at}: the line rises because the system began to count ${who} (about ${people}), not because people moved in`);
+  });
+}
 /** Decembers as the page writes a list of them: “ธ.ค. 2556–2560 และ 2562” · “Dec 2013–2017 and 2019”. */
 export function decembersText(years) {
   const runs = [];
@@ -58,12 +100,11 @@ export function filledText(c, {from = SPAN.first} = {}) {
 /** What to know about the measured line of an area: where it breaks, and a one-year move that is not a trend. Plain text. */
 export function historyNotes(c, {from = SPAN.first, seams = true} = {}) {
   const move = largestMove(c.years, c.at, from, SPAN.base), since = c.years.redrawnIn(c.at);
-  return [...(seams ? c.years.seams(c.at) : []).map(s => L(`ก่อน ${december(s.before)} ยังไม่มีข้อมูล${partsText(c, s)} (${num(s.people)} คน) เส้นจึงขาดช่วง และไม่นับส่วนนี้เมื่อเทียบกับปีก่อนหน้านั้น`,
-      `There are no figures for ${partsText(c, s)} (${num(s.people)} people) before ${december(s.before)}, so the line breaks there and earlier years are compared without it`)),
+  return [...(seams ? c.years.seams(c.at) : []).map(s => seamText(c, s)),
     seams && since ? L(`ก่อน ${december(since)} ${levelWord(c.at)}นี้ยังไม่ถูกแบ่ง ตัวเลขเป็นคนละพื้นที่ จึงไม่แสดง`, `Before ${december(since)} this area was larger, so those figures are not shown`) : '',
     move ? L(`${december(move.year - 1)} → ${december(move.year)} ทะเบียนที่นี่เปลี่ยน ${share(move.rate)} ในปีเดียว ผิดจากปีอื่นมาก อย่าอ่านเป็นแนวโน้ม`,
       `${december(move.year - 1)} → ${december(move.year)} the register here moved ${share(move.rate)} in one year, unlike any other year: do not read it as a trend`) : '',
-    filledText(c, {from})].filter(Boolean);
+    ...recountTexts(c, {from}), filledText(c, {from})].filter(Boolean);
 }
 export const projectedTag = () => `<span class="proj-tag">${L('ประมาณการ', 'Projection')}</span>`;
 /** The two halves of a track share its width as the largest loss and the largest gain do, so a one-sided list uses all of it. */
@@ -98,6 +139,7 @@ export function shortFinding(c) {
   if (r.change === undefined) return r.state === 'no_data' && c.year < SPAN.base ? L(`${name}: ไม่มีข้อมูล ${december(c.year)}`, `${name}: no figures for ${december(c.year)}`) : L(`${name}: ยังคาดอนาคตได้ไม่แม่นพอ`, `${name}: no projection yet, the test missed by too much`);
   const ahead = r.kind === 'ahead';
   if (ahead && r.clear === false) return L(`${name}: ยังไม่ชัดว่า${who}จะเพิ่มหรือลด (ราว ${share(r.share)} ถึง ${december(c.year)})`, `${name}: ${who} too close to call by ${december(c.year)} (about ${share(r.share)})`);
+  if (!ahead && Math.abs(r.share) < 0.05) return L(`${name}: ${who}แทบไม่เปลี่ยนจาก ${december(c.year)}`, `${name}: ${who} almost unchanged since ${december(c.year)}`);
   return L(`${name}: ${who}${ahead ? 'จะ' : ''}${r.change < 0 ? 'ลดลง' : 'เพิ่มขึ้น'} ${share(r.share).replace(/^[+−]/, '')} ${ahead ? `ภายใน ${december(c.year)}` : `จาก ${december(c.year)}`}`,
     `${name}: ${who} ${r.change < 0 ? 'down' : 'up'} ${share(r.share).replace(/^[+−]/, '')} ${ahead ? `by ${december(c.year)}` : `since ${december(c.year)}`}`);
 }
@@ -134,7 +176,7 @@ function findingCard(c) {
       range ? L(`น่าจะอยู่ระหว่าง ${esc(range)}`, `Likely between ${esc(range).replace('–', ' and ')}`) : '', [same, rank].filter(Boolean).join(' · '),
       r.jumped ? L(`<b>ใช้อย่างระวัง</b> ทะเบียนที่นี่เคยเปลี่ยนเกิน 3% ในปีเดียว ตัวเลขจึงพลาดได้มากกว่าที่อื่น`, `<b>Use with care:</b> the register here once moved over 3% in a year, so the figure can miss by more than elsewhere`) : '']});
   }
-  const left = c.years.seams(at).filter(s => year < s.before), apart = left.map(s => L(`ไม่รวม${partsText(c, s)} เพราะมีข้อมูลตั้งแต่ ${december(s.before)} เท่านั้น`, `Leaves out ${partsText(c, s)}, which has figures only from ${december(s.before)}`));
+  const left = c.years.seams(at).filter(s => year < s.before), apart = left.map(s => apartText(c, s));
   return card({eyebrow: `${yearsWord(year)} · ${spanText(year)} · ${L('ตัวเลขจริง', 'actual')}`, number: share(r.share), headline: r.change === 0 ? L(`${who}เท่าเดิม ${num(r.after)} คน`, `${who}: no change, ${num(r.after)}`)
     : esc(L(`${who}${r.change < 0 ? 'ลดลง' : 'เพิ่มขึ้น'} ${num(Math.abs(r.change))} คน ${r.change < 0 ? 'เหลือ' : 'เป็น'} ${num(r.after)} คน`, `${who} ${r.change < 0 ? 'down' : 'up'} by ${num(Math.abs(r.change))} to ${num(r.after)}`)),
   copy: [[same, rank].filter(Boolean).join(' · '), ...[...apart, ...historyNotes(c, {from: year, seams: false})].map(esc)]});

@@ -26,7 +26,7 @@ import {MEASURE_OF, percentText} from './projection-view.js';
 import {createYears, isModelled, SPAN, YEARS} from './years.js';
 import {createReadings, directionOf} from './readings.js';
 import {december, num, people} from './cohort-view.js';
-import {GROUP_WORDS, projectedTag, renderPanel, shortFinding, spanText} from './panel.js';
+import {GROUP_WORDS, monthlyJumps, projectedTag, renderPanel, shortFinding, spanText} from './panel.js';
 import {tableHeads, tableRows, TRAY_TABS, trayView} from './tray.js';
 import {buildChangeRamp, buildCountRamp, rampLegendHTML} from './scales.js';
 import {columnLayer, cssVar, fillLayers, flag, installAreaLabels, installLayers, paintStates, setFrame, setLevel} from './maplayers.js';
@@ -253,7 +253,7 @@ async function fillMonthly(c) {
 ${blocks?.chart ? (indexed ? blocks.chart.replace(L('ดัชนี: ค่าปีแรกของแต่ละเส้น = 100', 'Index: the first year of each line = 100'), L('ทุกเส้นเริ่มที่ 100 เท่ากัน', 'Every line starts at 100')) : blocks.chart).replaceAll('นิยามเปลี่ยนตั้งแต่', 'วิธีนับเปลี่ยนตั้งแต่') : `<p class="hint">${L('ไม่มีข้อมูลในช่วงนี้', 'No figures in this period')}</p>`}
 <div class="trend-chips" role="group" aria-label="${L('ช่วงกราฟ', 'Chart period')}">${chips.map(id => `<button type="button" class="trend-chip" data-action="range" data-id="${id}" aria-pressed="${id === on}">${names[id]}</button>`).join('')}</div>
 ${blocks?.table ? `<details class="trend-table-fold"><summary>${L('ดูเป็นตาราง', 'View as a table')}</summary>${blocks.table}</details>` : ''}
-<p class="hint">${sub ? L('ระดับตำบลมีรายเดือนเฉพาะยอดรวม', 'By month a subdistrict has its total only') : L('ยอดนี้รวมคนสัญชาติอื่น ทะเบียนบ้านกลาง และคนที่กำลังย้าย', 'This total also holds non-Thai nationals, the central house register and people moving')} · ${L('ทะเบียนราษฎร ผ่านชุดข้อมูล Administrative Area', 'Civil registration via the Administrative Area dataset')} · ${L('อ่าน', 'read')} ${esc(read)}</p>`;
+${monthlyJumps(c, month).map(t => `<p class="hint">${esc(t)}</p>`).join('')}<p class="hint">${sub ? L('ระดับตำบลมีรายเดือนเฉพาะยอดรวม', 'By month a subdistrict has its total only') : L('ยอดนี้รวมคนสัญชาติอื่น ทะเบียนบ้านกลาง และคนที่กำลังย้าย', 'This total also holds non-Thai nationals, the central house register and people moving')} · ${L('ทะเบียนราษฎร ผ่านชุดข้อมูล Administrative Area', 'Civil registration via the Administrative Area dataset')} · ${L('อ่าน', 'read')} ${esc(read)}</p>`;
     monthlyCache.key = key; monthlyCache.html = html;
     write($('monthly-body'), html);
   } catch (e) {

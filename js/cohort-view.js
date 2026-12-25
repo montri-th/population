@@ -247,7 +247,7 @@ function missChart(rows) {
  * The method in the open area's own figures. ctx: {years, at, name (HTML), parent (HTML), cube (the published projection by sex),
  * bornIn, tests: [{name, mdape, p90}], peers}.
  */
-export function method({years, at, name, parent, cube, bornIn, tests, peers}) {
+export function method({years, at, name, parent, cube, bornIn, tests, peers, tries, since}) {
   if (!cube) return '';
   const step = stepOf(years, at, bornIn), b = birthsOf(years, at, cube), series = birthYear(years, at, bornIn), all = yearlySteps(years, at);
   const next = SPAN.base + 1, share = step.after / step.before * 100, kind = kindOf(at);
@@ -283,7 +283,7 @@ export function method({years, at, name, parent, cube, bornIn, tests, peers}) {
 <ul class="trend-legend"><li><i class="key-box gen-s1"></i>${L('เด็กเกิดใหม่', 'Newborn')}</li><li><i class="key-box gen-s9"></i>${L('เสียชีวิตและย้ายเข้า–ออก (หักลบแล้ว)', 'Deaths and moves, net')}</li><li><i class="key-line"></i>${L('ผลรวมของปี', 'Sum of the year')}</li></ul>
 <p>${L(`รวม 5 ปี: เด็กเกิดใหม่ราว <b>${change(born5, true)}</b> คน · เสียชีวิตและย้ายราว <b>${change(rest5, true)}</b> คน · รวมแล้วราว <b>${change(born5 + rest5, true)}</b> คน`, `Over five years: newborn about <b>${change(born5, true)}</b>, deaths and moves about <b>${change(rest5, true)}</b>, together about <b>${change(born5 + rest5, true)}</b>`)}${parent ? L(` · แล้วปรับให้ทุกพื้นที่รวมกันเท่ากับ${parent}`, ` · then scaled so that all parts add up to ${parent}`) : ''}</p></section>
 <section class="method-step"><h3><span class="step-number">✓</span>${L('ลองทายอดีตก่อน', 'Tried on the past first')}</h3>
-<p class="step-title">${L(`ใช้ข้อมูลถึง ธ.ค. 2563 ทาย ธ.ค. 2568 แล้วเทียบกับตัวเลขจริงของ ${peers}`, `Dec 2025 was projected from data to Dec 2020 and compared with the actual figures of ${peers}`)}</p>${missChart(tests)}
+<p class="step-title">${L(`ลองทายล่วงหน้า 5 ปี ${tries} ครั้งตั้งแต่ปี ${yearWord(since)} แล้วเทียบกับตัวเลขจริงของ ${peers}`, `Tried five years ahead ${tries} times since ${since} and compared with the actual figures of ${peers}`)}</p>${missChart(tests)}
 <p class="hint">${L('เด็กที่ยังไม่เกิดคาดยากที่สุด และวิธีนี้มักทายเด็กเกิดใหม่สูงไป', 'Children not born yet are the hardest part, and the method tends to put the newborn too high')}</p>
 <p class="section-actions"><button type="button" class="btn" data-action="tray" data-id="history">${L('ดูผลทายอดีตทุกปี', 'See every past try')}</button></p></section>
 </div>`;
