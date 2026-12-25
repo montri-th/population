@@ -10,6 +10,9 @@ English names missing from the base info come, in this order, from the Administr
 at the pinned commit) and from OpenGISData-Thailand subdistricts.geojson (--ogd, CC BY 4.0), each only where the Thai name is the
 same; a subdistrict none of them names keeps its Thai name.
 Outputs: data/subdistricts/TH.json (index, country pyramid) and data/subdistricts/<PROVINCE>.json.
+Months are production's own. The pyramids of December are on today's count: a part of a municipality production counted in another
+subdistrict, or nowhere, before it changed joins the subdistrict that counts it today (the corrections of the published projection, read
+at the commit scripts/build-projection.py pins), so a pyramid agrees with the page's yearly figures.
 Checks: every subdistrict is mapped and named once; the subdistricts add up to the Administrative Area packs at the pinned
 commit for every measured district and province month and all five measures; --check rebuilds the committed bytes.
 """
@@ -18,6 +21,7 @@ import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,11 +79,26 @@ def read_inputs():
     return receipts, smap
 
 
+def corrections(source):
+    """{province: [(subdistrict it joins, subdistrict it leaves or None, {December: 42 counts by sex and band})]}."""
+    text = (ROOT / 'scripts/build-projection.py').read_text('utf-8')
+    commit, name = re.search(r"^AA_COMMIT = '([0-9a-f]{40})'", text, re.M).group(1), re.search(r"^AA_FILL = '([^']+)'", text, re.M).group(1)
+    out = {}
+    for part in json.loads(subprocess.check_output(['git', '-C', str(source), 'show', f'{commit}:{name}']))['parts']:
+        if len(part['tambon']['today']) != 6:
+            continue  # people of a district no subdistrict holds
+        code = part['to'][-1].split('/')[0]
+        at = lambda side: f"{code}/S/{part['tambon'][side]}" if side in part['tambon'] else None
+        rows = {month: bands(row[:101] + [0]) + bands(row[101:] + [0]) for month, row in part['rows'].items()}
+        out.setdefault(code, []).append((at('today'), at('before'), rows))
+    return out
+
+
 def same(a, b):
     return a.replace(' ', '') == b.replace(' ', '')
 
 
-def province(code, receipt, smap, packs, khwaeng, ogd):
+def province(code, receipt, smap, packs, khwaeng, ogd, moves=()):
     raw = gzip.decompress((CACHE / f'raw/lv1S-{code}.json.gz').read_bytes())
     if sha256(raw).hexdigest() != receipt['sha256'] or len(raw) != receipt['bytes']:
         raise ValueError(f'{code}: answer bytes differ from the receipt')
@@ -143,6 +162,15 @@ def province(code, receipt, smap, packs, khwaeng, ogd):
     missing = sorted(set(names) - {k.split('/S/')[1] for k in subs})
     if missing:
         raise ValueError(f'{code}: base info names subdistricts without population answers: {missing[:5]}')
+
+    for into, out_of, rows in moves:
+        for month, people in rows.items():
+            i = SNAPSHOTS.index(month)
+            for key, sign in ((into, 1), (out_of, -1)):
+                if key:
+                    subs[key]['pyr'][i] = [a + sign * b for a, b in zip(subs[key]['pyr'][i], people)]
+                    if min(subs[key]['pyr'][i]) < 0:
+                        raise ValueError(f'{key} {month}: does not hold the part that leaves it')
 
     # Parity with the Administrative Area packs: every measured district and province month, all five measures.
     parity = {'equal': 0, 'packNotMeasured': 0}
@@ -218,9 +246,10 @@ def build(source, commit, ogd_path):
         raw = subprocess.check_output(['git', '-C', str(source), 'show', f'{commit}:{PACK_DIR}/{code}.json'])
         packs[code] = json.loads(raw)['docs']
     files, index, totals = {}, {}, []
+    moves = corrections(source)
     report = {}
     for code in sorted(receipts):
-        doc, stats, agg = province(code, receipts[code], smap, packs, khwaeng, ogd)
+        doc, stats, agg = province(code, receipts[code], smap, packs, khwaeng, ogd, moves.get(code, ()))
         body = dump(doc)
         files[f'{code}.json'] = body
         index[code] = {'file': f'{code}.json', 'bytes': len(body), 'sha256': sha256(body).hexdigest(),
@@ -251,6 +280,7 @@ def build(source, commit, ogd_path):
         'months': {'start': MONTHS[0], 'end': MONTHS[-1], 'count': len(MONTHS)},
         'snapshots': SNAPSHOTS, 'bands': BANDS, 'pyramidOrder': 'men by band then women by band',
         'pyramid': {'th': PYRAMID_TH, 'en': PYRAMID_EN},
+        'pyramidsOnTodaysCount': {'parts': sum(len(m) for m in moves.values()), 'provinces': sorted(moves), 'read': 'administrativearea data/trend/population-projection-fill.json', 'about': 'Decembers of parts of municipalities production counted elsewhere, or not at all, before it changed (data/projection/years.json recounts); the months are production\'s own'},
         'counts': {'subdistricts': sum(s['subdistricts'] for s in report.values()),
                    'zeroTotalMonths': sum(s['zeroTotal'] for s in report.values()),
                    'missingMonths': sum(s['missingMonths'] for s in report.values()),

@@ -2,15 +2,15 @@
   "schemaVersion": "1.0.0",
   "documentType": "product-brief",
   "productId": "citymeter-population",
-  "productVersion": "0.5.3",
-  "releaseTag": "20261225-r9",
+  "productVersion": "0.6.0",
+  "releaseTag": "20261225-r30",
   "repository": "https://github.com/montri-th/population",
   "liveUrl": "https://montri-th.github.io/population/",
   "group": {
     "value": "Living"
   },
   "delivery": {
-    "cacheTag": "?v=20261225-r9",
+    "cacheTag": "?v=20261225-r30",
     "status": "release candidate",
     "routes": {
       "th": "./",
@@ -25,9 +25,9 @@
   "projection": {
     "state": "modelled",
     "to": "2030-12",
-    "assumption_set_id": "population-m9h-sub-w5-districtbirths-phi0.9-k1.0-base2025-12-band80",
+    "assumption_set_id": "population-m9h-sub-w5-districtbirths-phi0.9-k1.0-base2025-12-band80-since2010",
     "gate": "G-T5-S (applied)",
-    "notShown": 353,
+    "notShown": 339,
     "method": "M9h",
     "base": "2025-12",
     "generations": {
@@ -44,16 +44,21 @@
           "cases": 760,
           "medianMiss": 0.0156,
           "straightLine": 0.012,
-          "insidePageRange": 0.29
+          "insidePageRange": 0.31
         },
         "starts2010_2020": {
           "cases": 843,
           "medianMiss": 0.0042,
           "straightLine": 0.0113,
-          "insidePageRange": 0.76
+          "insidePageRange": 0.8
         }
       },
-      "reading": "the page's 80 % range is narrower than this record, above all for 60 and over (48 % inside, starts 2010–2020)"
+      "reading": "the page's range is made for every start since December 2010 and held 80 of 100 cases of those starts at every age; of the starts before 2010 it held 31"
+    },
+    "range": {
+      "rule": "the larger of the 80th percentiles of the miss over the recent starts (December 2020 to 2024) and over every start since December 2010, never narrower further out",
+      "file": "data/projection/record.json",
+      "heldOutOfTime": "79.7 to 80.6 % by age group"
     }
   },
   "updatedOn": "2026-12-25",
@@ -75,16 +80,16 @@
     "read": "2026-12-13 (packs of Administrative Area) and 2026-12-17 (subdistrict detail)",
     "time": "December 2013–2025 measured; monthly to November 2026",
     "boundary": "CityMETER production base: 77 provinces, 928 districts, 7,436 subdistricts",
-    "fill": "Department of Provincial Administration · registered population by single age (one file per province, December), read 2026-12-25: data/register/fill.json"
+    "fill": "Department of Provincial Administration · registered population by single age (one file per province, December), read 2026-12-25: data/register/fill.json, and Administrative Area's data/trend/population-projection-fill.json for the parts of municipalities"
   },
   "states": {
-    "withheld": "353 subdistricts whose register moved 3 % or more in one base year: no projection",
+    "withheld": "339 subdistricts whose register moved 3 % or more in one base year: no projection",
     "small": "17 subdistricts under 1,000 people: the total only",
-    "unclear": "December 2025 lies inside the 80 % range: no direction is named",
-    "missing": "a part of Sam Krathai (Prachuap Khiri Khan) before December 2023 is not in production; earlier years are compared without it",
+    "unclear": "December 2025 lies inside the likely range: no direction is named",
     "redrawn": "five แขวง of Bangkok show nothing before December 2017",
     "filled": "Bang Na and Bang Bon (December 2013 to 2016, and 953 people of 2017) and Tha Faek, Uttaradit (December 2013 and 2014) come from the register's own files; the panel names those Decembers",
-    "created": "thirteen แขวง of Bangkok counted on their own from December 2017 show nothing before"
+    "created": "thirteen แขวง of Bangkok counted on their own from December 2017 show nothing before",
+    "recounted": "parts of Laem Chabang, Map Ta Phut and Mae Khri municipalities and of Sam Krathai stand in every December where they are counted today; about 1,300 people of Tha Makham (Kanchanaburi) counted in Tha Lo since 2023 are compared alike; the panel says so"
   },
   "nonMapReading": "the table and the comparison list under the map: the same areas, order and figures; a table behind every chart",
   "languages": [

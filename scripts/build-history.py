@@ -12,9 +12,8 @@ data/register/fill.json     rows the register has and production does not, as th
   districts      the whole district, for the Decembers its subdistricts in production do not add up to it
                  (เขตบางนา and เขตบางบอน: one แขวง each until 2017, which production does not hold)
   subdistricts   the subdistrict, for the Decembers production has none (ตำบลท่าแฝก was under อำเภอท่าปลา until 2015)
-  gaps           a part of a subdistrict production leaves out before a December: its people in that December and at the base.
-                 The page does not add it to earlier years; it compares them without it (data/projection/years.json `holes`)
-scripts/build-projection.py reads this file; it needs none of the register's files.
+Parts of municipalities production counted elsewhere, or not at all, are not here: they come with the published projection
+(administrativearea data/trend/population-projection-fill.json). scripts/build-projection.py reads both; it needs none of the register's files.
 
 data/register/history.json  the country and the provinces every December from 1997 (the first with ages in the files), and the
   published method (M9h, three base years, provinces raked to the country, scripts/build-projection.py) run from every December
@@ -49,8 +48,6 @@ HALF = 0.5
 DECADES = {'all': (STARTS[0], STARTS[-1]), 'early': (STARTS[0], 2009), 'late': (2010, STARTS[-1])}
 FILL_DISTRICTS = {'BKK/D/1047': ('เขตบางนา', (2013, 2014, 2015, 2016, 2017)), 'BKK/D/1050': ('เขตบางบอน', (2013, 2014, 2015, 2016, 2017, 2019))}
 FILL_SUBDISTRICTS = {'UTT/S/530407': ('อำเภอท่าปลา', 'ตำบลท่าแฝก', (2013, 2014))}
-GAPS = {'PKN/S/770206': {'office': 'เทศบาลตำบลไร่ใหม่', 'own': 'ตำบลไร่ใหม่', 'before': 2023, 'in': ['TH', 'PKN', 'PKN/D/7702', 'PKN/S/770206'],
-                         'label': {'th': 'ส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่', 'en': 'the part of Sam Krathai inside Rai Mai municipality'}}}
 SOURCE = {'name': 'กรมการปกครอง · สถิติจำนวนประชากรแยกรายอายุ (ไฟล์รายจังหวัด เดือนธันวาคม)',
           'nameEn': 'Department of Provincial Administration · registered population by single age (one file per province, December)',
           'site': 'stat.bora.dopa.go.th', 'page': 'new_stat/webPage/statByAge.php', 'files': 'new_stat/file/<YYMM>/<YYMM>cc<province>.txt'}
@@ -74,7 +71,7 @@ def both(ages):
 
 
 def fill(root, two, retrieved):
-    used, districts, subs, gaps = set(), {}, {}, {}
+    used, districts, subs = set(), {}, {}
     rows_of = lambda code, year: (used.add(reg.path(root, year, two[code])), reg.read(reg.path(root, year, two[code])))[1]
     for at, (name, years) in FILL_DISTRICTS.items():
         rows = {}
@@ -92,21 +89,12 @@ def fill(root, two, retrieved):
                 raise SystemExit(f'{at} {year}: {name} is not once under {office}')
             rows[f'{year}-12'] = both(reg.fold(match[0].ages))
         subs[at] = {'th': name, 'under': office, 'rows': rows}
-    for at, gap in GAPS.items():
-        rows = {}
-        for year in (gap['before'], BASE):
-            match = [p for o, parts in reg.offices(rows_of(at[:3], year)) if o.name == gap['office'] for p in parts if p.name != gap['own']]
-            if len(match) != 1:
-                raise SystemExit(f'{at} {year}: {gap["office"]} does not hold one other row')
-            rows[f'{year}-12'] = both(reg.fold(match[0].ages))
-        gaps[at] = {'before': f'{gap["before"]}-12', 'office': gap['office'], 'label': gap['label'], 'in': gap['in'], 'rows': rows}
     each, _ = reg.receipt(root, used)
     return {'schema': 'citymeter-population-register-fill/1', 'source': {**SOURCE, 'retrieved': retrieved, 'receipts': each},
             'counts': 'people with an age in the register, as production counts them: men 0–100 then women 0–100 (100 = 100 and over)',
             'fields': {'districts': 'the whole district in a December its subdistricts in production do not add up to',
-                       'subdistricts': 'the subdistrict in a December production does not have; `under` is the office that held it then',
-                       'gaps': 'a part production leaves out before a December: the part in that December and at the base, and the areas that lack it'},
-            'districts': districts, 'subdistricts': subs, 'gaps': gaps}
+                       'subdistricts': 'the subdistrict in a December production does not have; `under` is the office that held it then'},
+            'districts': districts, 'subdistricts': subs}
 
 
 def load(root, two):

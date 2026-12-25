@@ -31,6 +31,13 @@ test('the index lists 77 provinces with the bytes and SHA-256 of each file', () 
   }
 });
 
+// the pyramids of December are on today's count, the months are production's own: the two differ by the parts that changed place
+const {recounts} = JSON.parse(readFileSync(new URL('../data/projection/years.json', import.meta.url)));
+const moved = (id, month) => recounts.filter(r => !r.step && month.endsWith('-12')).reduce((n, r) => {
+  const people = r.people[r.years.indexOf(Number(month.slice(0, 4)))] ?? 0;
+  return n + (id === r.to ? people : id === r.from ? -people : 0);
+}, 0);
+
 test('every subdistrict has one value or no data per month and a pyramid or no data per snapshot', () => {
   let subdistricts = 0, noEnglish = 0;
   for (const [code, file] of Object.entries(files)) {
@@ -52,7 +59,7 @@ test('every subdistrict has one value or no data per month and a pyramid or no d
         for (const v of p) assert.ok(Number.isInteger(v) && v >= 0, id);
         const month = index.snapshots[i];
         const total = area.tot[index.months.count - 1 - monthsBetween(month, index.months.end)];
-        assert.equal(sum(p) + area.out[i], total, `${id} ${month}`);
+        assert.equal(sum(p) + area.out[i], total + moved(id, month), `${id} ${month}`);
       });
     }
   }

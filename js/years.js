@@ -10,9 +10,13 @@
  * register's: a subdistrict's early Decembers are in its `h`, and a district keeps the people its subdistricts do not hold in
  * `x` (เขตบางนา and เขตบางบอน were one แขวง each until 2017). years.json `filled` names the Decembers that hold such rows.
  *
+ * Production moved parts of a few municipalities to another subdistrict and left the earlier months as they were. The Decembers
+ * here are on today's count throughout; years.json `recounts` says which part, from where to where and since when (`recountsOf`).
+ *
  * Three things keep an early December from being compared with today as it is (years.json `holes`, `redrawn`, `created`):
- *   a hole      the source has no figures for a part of an area before a December (a part of ตำบลสามกระทาย before Dec 2023):
- *               the area is compared on the parts it has at both ends (`baseGroups`, `baseAges`, `baseGenerations`)
+ *   a hole      an area counts some people from a December on and not before, because the source has no figures for a part, or
+ *               because production moved people who are no part of their own in it (a `step`; in the area they left the hole's
+ *               figures are below 0). The area is compared on the same people at both ends (`baseGroups`, `baseAges`, `baseGenerations`)
  *   redrawn     a subdistrict that a neighbour split from: before that December its count is on another outline, so it has none
  *   created     a subdistrict the register counts on its own from a December: before it there is no figure of its own
  *
@@ -62,7 +66,7 @@ const generationsFrom = (ages, year, list) => list.map(born => { const span = ag
  */
 export function createYears(index, national) {
   const files = new Map(), cache = new Map();
-  const generations = Object.keys(index.generations.born), born = Object.values(index.generations.born), {holes, redrawn, created = {}, filled = {}} = national;
+  const generations = Object.keys(index.generations.born), born = Object.values(index.generations.born), {holes, redrawn, created = {}, filled = {}, recounts = []} = national;
   /** A null is never kept: an area asked for before its province's file is in has its figures once the file arrives. */
   const memo = (key, make) => { if (cache.has(key)) return cache.get(key); const value = make(); if (value !== null) cache.set(key, value); return value; };
 
@@ -98,7 +102,7 @@ export function createYears(index, national) {
     for (const id of files.get(provinceOf(at)).rest) { const own = kindOf(at) === 'province' || id === at ? fileOf(at).areas[id].x[year] : null; if (!own) continue; n++; for (let a = 0; a < AGES; a++) out[a] += own[a]; }
     return n ? out : null;
   });
-  /** The holes of an area in a December: parts of it the source does not have there. */
+  /** The holes of an area in a December: people it did not count there yet, or (below 0) no longer counts. */
   const holesOf = (at, year) => holes.filter(h => year < h.before && h.in.includes(at));
   /** The last measured December without the parts a given earlier December lacks, so the two count the same places. */
   const baseAges = (at, year) => {
@@ -134,12 +138,18 @@ export function createYears(index, national) {
   });
   const baseGenerations = (at, year) => { const base = byGeneration(at, SPAN.base), list = holesOf(at, year); return base && list.length ? base.map((v, i) => v - list.reduce((n, h) => n + generationsFrom(h.base, SPAN.base, born)[i], 0)) : base; };
   /** Decembers a line must not cross: from then on the figures hold places they did not before (a tenth of a percent or more of the area). */
-  const seams = at => holes.filter(h => h.in.includes(at) && sumAges(h.first, [0, AGES - 1]) >= (group(at, h.before, 'tot') ?? Infinity) / 1000).map(h => ({...h, people: sumAges(h.first, [0, AGES - 1])}));
+  const seams = at => holes.map(h => ({...h, people: Math.abs(sumAges(h.first, [0, AGES - 1]))})).filter(h => h.in.includes(at) && h.people >= (group(at, h.before, 'tot') ?? Infinity) / 1000);
   const redrawnIn = at => redrawn[at] ?? null;
   /** The first December the register counts a subdistrict on its own, or null. */
   const createdIn = at => created[at] ?? null;
   /** The measured Decembers of an area that hold rows taken from the register's own files, where production has none. */
   const filledIn = at => filled[at] ?? [];
+  /** What production has moved into an area (`way` in) or out of it, seen from its own level: a move inside it is none. */
+  const upTo = (sub, kind) => (kind === 'subdistrict' ? sub : kind === 'district' ? districtOf(sub) : kind === 'province' ? provinceOf(sub) : 'TH');
+  const recountsOf = at => recounts.flatMap(r => {
+    const kind = kindOf(at), into = upTo(r.to, kind) === at, out = Boolean(r.from) && upTo(r.from, kind) === at;
+    return into === out ? [] : [{...r, way: into ? 'in' : 'out'}];
+  });
   /** The level or class an area is tested in: country · province · district · s1 … s5 · sp · un. */
   const testedAs = at => (kindOf(at) === 'subdistrict' ? index.classes[fileOf(at)?.areas[at]?.k]?.id ?? 'un' : kindOf(at));
   const generationShown = (at, id) => Boolean(index.generations.shown[testedAs(at)]?.[id]) && (kindOf(at) !== 'subdistrict' || fileOf(at)?.areas[at]?.v?.length === GROUPS.length);
@@ -150,7 +160,7 @@ export function createYears(index, national) {
   }
   const generationTest = (at, id) => index.generations.tested[testedAs(at) === 'country' ? 'province' : testedAs(at)]?.[id] ?? null;
 
-  return {index, addProvince, has, fileOf, membersOf, ages, holesOf, lacking, seams, redrawnIn, createdIn, filledIn, register: national.register ?? null, baseAges, baseGroups, baseGenerations, groups, group, byGeneration, generations, born: index.generations.born, testedAs, generationShown, generationRange, generationTest};
+  return {index, addProvince, has, fileOf, membersOf, ages, holesOf, lacking, seams, redrawnIn, createdIn, filledIn, recountsOf, register: national.register ?? null, baseAges, baseGroups, baseGenerations, groups, group, byGeneration, generations, born: index.generations.born, testedAs, generationShown, generationRange, generationTest};
 }
 
 /**

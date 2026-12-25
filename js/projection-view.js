@@ -99,7 +99,7 @@ export const bandOf = (value, q) => [value / (1 + q), value / (1 - q)];
  */
 export function outlookOf({index, doc, file, store}, at, group) {
   const kind = kindOf(at), past = YEARS.filter(y => !isModelled(y)), thai = thaiLevels(at);
-  const common = {kind, thai, group, years: index.time.projection, months: past.map(y => `${y}-12`), history: past.map(y => store.group(at, y, group)), seams: store.seams(at)};
+  const common = {kind, thai, group, since: Number(index.range.since.slice(0, 4)), years: index.time.projection, months: past.map(y => `${y}-12`), history: past.map(y => store.group(at, y, group)), seams: store.seams(at)};
   if (kind !== 'subdistrict') {
     const s = doc?.areas?.[at]?.[group];
     if (!s || doc.schema !== PUBLISHED_SCHEMA || doc.state !== 'modelled' || s.projection.length !== common.years.length) return null;
@@ -164,16 +164,16 @@ const sizeText = (klass, lang) => (klass.from === 0 ? pick(lang, `ไม่ถ�
 
 /** Which tested areas this one is read against, as the sentence of sureText names them. */
 function peersText(o, lang) {
-  if (o.kind === 'country' || o.kind === 'province') return pick(lang, 'จังหวัด', 'provinces');
-  if (o.kind === 'district') return pick(lang, o.thai.districts, 'districts');
-  if (o.klass.id === 'sp') return pick(lang, `${o.thai.subdistricts}ที่มีชายวัย 19–23 ปีมากผิดปกติ `, 'subdistricts with unusually many men aged 19–23');
-  return pick(lang, `${o.thai.subdistricts}ขนาด${o.klass.from === 0 ? '' : ' '}${sizeText(o.klass, lang)} `, `subdistricts of ${sizeText(o.klass, lang)}`);
+  if (o.kind === 'country' || o.kind === 'province') return pick(lang, 'ทุกจังหวัด', 'provinces');
+  if (o.kind === 'district') return pick(lang, 'ทุกอำเภอและเขต', 'districts');
+  if (o.klass.id === 'sp') return pick(lang, `${o.thai.subdistricts}ที่มีชายวัย 19–23 ปีมากผิดปกติ`, 'subdistricts with unusually many men aged 19–23');
+  return pick(lang, `${o.thai.subdistricts}ขนาด${o.klass.from === 0 ? '' : ' '}${sizeText(o.klass, lang)}`, `subdistricts of ${sizeText(o.klass, lang)}`);
 }
 /** How sure: the misses of the back-test in plain words. */
 export function sureText(o, lang) {
   const half = missText(o.tested.mdape, lang), nine = missText(o.tested.p90, lang), who = peersText(o, lang), country = o.kind === 'country';
-  return pick(lang, `9 ใน 10 ${who}พลาดไม่เกิน ${nine} เมื่อลองทายปี 2568 จากข้อมูลถึงปี 2563 (มักพลาดราว ${half})${country ? ' · ทั้งประเทศใช้ช่วงเดียวกับจังหวัด' : ''}`,
-    `9 in 10 ${who} were off by ${nine} or less when 2025 was projected from data to 2020 (usually by about ${half}).${country ? " The country takes the provinces' range." : ''}`);
+  return pick(lang, `ลองทาย${who}ล่วงหน้า 5 ปีมาแล้ว ${o.tested.starts} ครั้งตั้งแต่ปี ${o.since + 543} ปกติพลาดราว ${half} · 9 ใน 10 ครั้งพลาดไม่เกิน ${nine}${country ? ' · ทั้งประเทศใช้ช่วงเดียวกับจังหวัด' : ''}`,
+    `Tried ${o.tested.starts} times since ${o.since}, five years ahead: ${who} were usually off by about ${half}, and 9 times in 10 by ${nine} or less.${country ? " The country takes the provinces' range." : ''}`);
 }
 /** The newest measured month against the dashed line. */
 export function newestText(o, month, value, lang) {

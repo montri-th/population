@@ -61,8 +61,8 @@ test('golden: ต.ศิลา with the method as written and five base years gi
   const births = {rate: Math.exp(my - trend * mx), trend, boys: boys / born};
   const total = k => groupsOf(project(own.at(-1), scaleMigration(ratios(own), ratios(nation), k), births)).at(-1)[0];
   near(total(1), expected, 1, 'recommended');
-  near(total(0), 54011, 1, 'no net migration');      // the roadmap's scenario table
-  near(total(1.5), 58625, 1, 'net migration 150 %');
+  near(total(0), 54010, 1, 'no net migration');      // the roadmap's scenario table (54,011 before the country held all of ต.สามกระทาย)
+  near(total(1.5), 58626, 1, 'net migration 150 %');
 });
 
 test('at the recommended setting the browser gives every published figure, to the person', () => {
@@ -73,7 +73,7 @@ test('at the recommended setting the browser gives every published figure, to th
     same(groupsOf(published(index, file, code)), province.v, code);
     for (const [at, area] of Object.entries(file.areas)) if (area.v) same(groupsOf(published(index, file, at)), area.v, at);
   }
-  assert.equal(compared, 142945);  // 77 provinces × 20, 7,066 subdistricts × 20 and 17 small ones × 5
+  assert.equal(compared, 143225);  // 77 provinces × 20, 7,080 subdistricts × 20 and 17 small ones × 5
 });
 
 test('the levels add up: subdistricts to their district, districts to the province, provinces to the country, every age and sex', () => {
@@ -94,7 +94,7 @@ test('a changed assumption: the recommended one gives the published figures; the
   const file = fileOf('KKN'), at = 'KKN/S/400114', base = groupsOf(published(index, file, at));
   assert.equal(scenario(index, file, at, {k: 1, phi: 0.9}), published(index, file, at));
   const none = groupsOf(scenario(index, file, at, {k: 0, phi: 0.9})), more = groupsOf(scenario(index, file, at, {k: 1.5, phi: 0.9})), flat = groupsOf(scenario(index, file, at, {k: 1, phi: 0}));
-  assert.deepEqual([none, base, more].map(r => Math.round(r.at(-1)[0])), [53719, 56728, 58248]);
+  assert.deepEqual([none, base, more].map(r => Math.round(r.at(-1)[0])), [53718, 56728, 58249]);
   flat.forEach((row, h) => { near(row[2], base[h][2], 1e-6, '15–59'); near(row[3], base[h][3], 1e-6, '60+'); assert.ok(row[1] > base[h][1]); });
   const country = groupsOf(raw(index, null, 'TH')).at(-1), still = groupsOf(raw(index, null, 'TH', {k: 0, phi: 0.9})).at(-1);
   country.forEach((v, g) => near(still[g], v, 1e-6, 'country'));
