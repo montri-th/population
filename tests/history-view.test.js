@@ -46,7 +46,7 @@ test('the same register as the page: the Decembers the two share are the same fi
 
 test('what the view works out: every start of an area, its five-year record and the start on view', () => {
   const v = vintagesOf(doc, 'KKN', 'tot'), rec = recordOf(v);
-  assert.deepEqual([v.starts.length, rec.rounds, rec.first, rec.last, rec.within, rec.worst.start, rec.worst.marked, rec.marked], [25, 21, 2000, 2020, 14, 2001, true, 6]);
+  assert.deepEqual([v.starts.length, rec.rounds, rec.first, rec.last, rec.limit, rec.within, rec.worst.start, rec.worst.marked, rec.marked], [25, 21, 2000, 2020, 0.01, 14, 2001, true, 6]);
   assert.equal(missText(rec.median), '0.65%');
   const last = v.starts.find(s => s.start === 2020);
   assert.deepEqual([last.five.year, last.five.value, last.five.actual, missText(last.five.error, {signed: true})], [2025, 1755930, 1757961, '−0.12%']);
@@ -67,31 +67,35 @@ test('the summary is the one the build prints: all starts, the two halves, and t
   assert.deepEqual(doc.method.published.bands.tot, [0.002057, 0.003876, 0.005204, 0.006183, 0.008534]);
 });
 
-test('the view says what happened, round by round, and never calls a past test a projection of the future', () => {
-  assert.ok(TABS.includes('history') && TRAY_TABS.some(t => t.id === 'history'));
+test('the view opens with one answer, then every try, then the straight line beside it, in everyday words', () => {
+  assert.ok(TABS.includes('history') && TRAY_TABS.some(t => t.id === 'history' && t.label === 'แม่นแค่ไหน'));
   const {scope, html} = view('KKN'), words = plain(html);
-  assert.equal(scope, 'ขอนแก่น · ทุกวัย · คาดล่วงหน้า 5 ปี');
-  assert.match(words, /ถ้าใช้วิธีนี้คาดจำนวนคนในทะเบียนของขอนแก่นล่วงหน้า 5 ปี โดยเริ่มทุกเดือนธันวาคมตั้งแต่ 2543 ถึง 2563 รวม 21 รอบ จะมี 14 รอบที่คลาดจากค่าจริงไม่เกิน 1% · ครึ่งหนึ่งของทั้งหมดคลาดไม่เกิน 0\.65% · รอบที่พลาดมากที่สุดคลาด 5\.1% \(เริ่ม ธ\.ค\. 2544 †\)/);
-  assert.match(words, /เริ่ม ธ\.ค\. 2563 คาด ธ\.ค\. 2568 ไว้ 1,755,930 คน · ทะเบียนนับได้ 1,757,961 คน · คลาด −0\.12%/);
-  assert.match(words, /วิธีนี้: ครึ่งหนึ่งคลาดไม่เกิน 0\.74% 1\.6% 0\.42% วิธีนี้: 8 ใน 10 คลาดไม่เกิน 2\.0% 3\.1% 0\.92% ลากเส้นตรง: ครึ่งหนึ่งคลาดไม่เกิน 1\.2% 1\.2% 1\.1% ถือว่าเท่าเดิม: ครึ่งหนึ่งคลาดไม่เกิน 1\.8% 2\.3% 1\.6% ค่าจริงอยู่ในช่วงที่หน้านี้แสดง \(ตั้งไว้ที่ 80%\) 54% 29% 76%/);
-  assert.match(words, /† รอบที่เริ่ม 2543, 2544, 2546, 2547, 2548, 2549: จำนวนเด็กแรกเกิดของบางจังหวัดในไฟล์ของกรมการปกครองไม่ครบในปีฐาน \(นครพนม ธ\.ค\. 2546 · ปทุมธานี ธ\.ค\. 2541 · ร้อยเอ็ด ธ\.ค\. 2546 · สุพรรณบุรี ธ\.ค\. 2546\)/);
-  assert.match(words, /ที่มา กรมการปกครอง · สถิติจำนวนประชากรแยกรายอายุ \(ไฟล์รายจังหวัด เดือนธันวาคม\) พ\.ศ\. 2540–2568 · stat\.bora\.dopa\.go\.th · อ่าน 25 ธ\.ค\. 2569 .* ขอบเขต ประเทศและ 77 จังหวัดตามไฟล์ของทะเบียน/);
-  assert.equal((html.match(/class="bt-run/g) || []).length, 25 + 2, 'every start is drawn, and two keys');
+  assert.equal(scope, 'ขอนแก่น · ทุกวัย · ทายล่วงหน้า 5 ปี');
+  assert.match(words, /^14 ใน 21 ครั้ง ทายพลาดไม่เกิน 1% ลองทายจำนวนคนในทะเบียนของขอนแก่นล่วงหน้า 5 ปี ปีละครั้งตั้งแต่ปี 2543 · ครั้งที่พลาดมากที่สุดคือ 5\.1% \(ทายเมื่อ ธ\.ค\. 2544 †\)/);
+  assert.match(words, /ทายเมื่อ ธ\.ค\. 2563 ธ\.ค\. 2568 จะมี 1,755,930 คน · จริง 1,757,961 คน · พลาด 0\.12% \(ต่ำไป\)/);
+  assert.match(words, /ทายตั้งแต่ปี 2553 แม่นกว่าลากเส้นตรง 2\.7 เท่า วิธีนี้ 0\.4% ลากเส้นตรง 1\.1% คิดว่าเท่าเดิม 1\.6% ทายก่อนปี 2553 ลากเส้นตรงแม่นกว่า วิธีนี้ 1\.6% ลากเส้นตรง 1\.2% คิดว่าเท่าเดิม 2\.3%/);
+  assert.match(words, /ทุกจังหวัดรวมกัน ช่วงที่หน้านี้บอกไว้ถูก 76 ใน 100 ครั้งเมื่อทายตั้งแต่ปี 2553 \(ตั้งใจให้ได้ 80\) และ 29 ใน 100 ครั้งเมื่อทายก่อนนั้น/);
+  assert.match(words, /† ไฟล์ของกรมการปกครองขาดเด็กแรกเกิดของบางจังหวัดในบางปี \(นครพนม ธ\.ค\. 2546 · ปทุมธานี ธ\.ค\. 2541 · ร้อยเอ็ด ธ\.ค\. 2546 · สุพรรณบุรี ธ\.ค\. 2546\)/);
+  assert.match(words, /ที่มา กรมการปกครอง · สถิติจำนวนประชากรแยกรายอายุ ธ\.ค\. 2540–2568 · stat\.bora\.dopa\.go\.th · อ่าน 25 ธ\.ค\. 2569 · นับคนที่มีอายุในทะเบียน · ขอบเขต ประเทศและ 77 จังหวัด/);
+  assert.equal((html.match(/class="bt-run/g) || []).length, 25 + 2, 'every try is drawn, and two keys');
   assert.equal((html.match(/<tr><th scope="row">ธ\.ค\. \d{4}/g) || []).length, 21);
   assert.ok(!/undefined|NaN|Infinity|null/.test(words), words.match(/.{0,40}(undefined|NaN|Infinity|null).{0,40}/)?.[0]);
-  assert.ok(!/ประมาณการ/.test(words), 'a past test is a record');
-  // the start on view moves with the reader
-  assert.match(plain(view('KKN', {start: 2010}).html), /เริ่ม ธ\.ค\. 2553 คาด ธ\.ค\. 2558 ไว้/);
-  assert.match(view('KKN', {start: 2000}).html, /data-action="start" data-id=""[^>]*disabled[^>]*aria-label="รอบก่อนหน้า"/);
+  assert.ok(!/ประมาณการ/.test(words), 'a past try is a record');
+  assert.ok(!/มัธยฐาน|ครึ่งหนึ่ง|คลาด|สุทธิ|วัดจริง|นัยสำคัญ|จำนวนกรณี/.test(words), 'no words of statistics');
+  // the try on view moves with the reader, from the steps and from the chart
+  assert.match(plain(view('KKN', {start: 2010}).html), /ทายเมื่อ ธ\.ค\. 2553 ธ\.ค\. 2558 จะมี/);
+  assert.match(view('KKN', {start: 2000}).html, /data-action="start" data-id=""[^>]*disabled[^>]*aria-label="ครั้งก่อนหน้า"/);
+  assert.deepEqual([...html.matchAll(/<rect class="trend-hit" data-action="start" data-id="(\d{4})"/g)].map(m => Number(m[1])), Array.from({length: 21}, (_, i) => 2000 + i));
 });
 
-test('an age group has its own record, and a smaller area shows its province and says what its own level was tested on', () => {
-  assert.match(plain(view('TH', {group: 'g60'}).html), /คาดจำนวนคนอายุ 60 ปีขึ้นไปของประเทศไทยล่วงหน้า 5 ปี .* รวม 21 รอบ จะมี 8 รอบที่คลาดจากค่าจริงไม่เกิน 1% · ครึ่งหนึ่งของทั้งหมดคลาดไม่เกิน 1\.3% · รอบที่พลาดมากที่สุดคลาด 5\.9% \(เริ่ม ธ\.ค\. 2552\)/);
-  assert.match(plain(view('TH', {group: 'g60'}).html), /ค่าจริงอยู่ในช่วงที่หน้านี้แสดง \(ตั้งไว้ที่ 80%\) 35% 20% 48%/);
+test('an age group has its own answer, in a size most tries stayed within; a smaller area shows its province and says what its own level was tried on', () => {
+  assert.match(plain(view('TH', {group: 'g60'}).html), /^17 ใน 21 ครั้ง ทายพลาดไม่เกิน 2% ลองทายจำนวนคนอายุ 60 ปีขึ้นไปของประเทศไทยล่วงหน้า 5 ปี ปีละครั้งตั้งแต่ปี 2543 · ครั้งที่พลาดมากที่สุดคือ 5\.9% \(ทายเมื่อ ธ\.ค\. 2552\)/);
+  assert.match(plain(view('TH', {group: 'g60'}).html), /ถูก 48 ใน 100 ครั้งเมื่อทายตั้งแต่ปี 2553 \(ตั้งใจให้ได้ 80\) และ 20 ใน 100 ครั้ง/);
+  for (const at of ['TH', 'KKN', 'BKK', 'NKI']) for (const group of doc.design.groups) { const r = recordOf(vintagesOf(doc, at, group)); assert.ok(r.within * 3 >= r.rounds * 2, `${at} ${group}`); }
   const district = plain(view('KKN/D/4001').html), sub = plain(view('KKN/S/400114').html);
-  assert.match(district, /^การทดสอบย้อนหลังระยะยาวละเอียดถึงระดับจังหวัด ด้านล่างจึงเป็นผลของขอนแก่นโดยรวม ไม่ใช่ของอำเภอเมืองขอนแก่นเอง · ระดับอำเภอทดสอบแล้ว 1 รอบ \(ธ\.ค\. 2563 → ธ\.ค\. 2568\) กับ 928 เขตและอำเภอ: ครึ่งหนึ่งคลาดไม่เกิน 0\.61% · 9 ใน 10 ไม่เกิน 2\.1%/);
-  assert.match(sub, /ไม่ใช่ของตำบลศิลาเอง · ระดับตำบลทดสอบแล้ว 1 รอบ .* กับ 74 แขวงและตำบลกลุ่มเดียวกัน/);
-  assert.match(plain(view('BKK/D/1047').html), /ระดับเขตทดสอบแล้ว 1 รอบ/);
-  assert.match(plain(view('NKI').html), /รวม 7 รอบ .* หนองคายและบึงกาฬเป็นจังหวัดเดียวกันถึงปี 2554 รอบที่เริ่มก่อน ธ\.ค\. 2557 จึงทดสอบสองจังหวัดรวมกัน/);
-  assert.match(trayView(contextOf({...state, history: null, at: 'KKN'}), 'history', new Map()).html, /กำลังโหลดผลทดสอบย้อนหลัง/);
+  assert.match(district, /^ภาพนี้เป็นผลของขอนแก่นทั้งจังหวัด เพราะลองทายย้อนไปถึงปี 2543 ไว้แค่ระดับจังหวัด · ระดับอำเภอลองแล้ว 1 ครั้ง \(ใช้ข้อมูลถึงปี 2563 ทายปี 2568\) 9 ใน 10 แห่งพลาดไม่เกิน 2\.1% 14 ใน 21 ครั้ง/);
+  assert.match(sub, /· ตำบลแบบเดียวกันลองแล้ว 1 ครั้ง .* 9 ใน 10 แห่งพลาดไม่เกิน/);
+  assert.match(plain(view('BKK/D/1047').html), /^ภาพนี้เป็นผลของกรุงเทพมหานครทั้งหมด .* ระดับเขตลองแล้ว 1 ครั้ง/);
+  assert.match(plain(view('NKI').html), /^ทั้ง 7 ครั้ง ทายพลาดไม่เกิน 1% .* หนองคายกับบึงกาฬแยกจังหวัดกันเมื่อปี 2554 จึงมีผลของแต่ละจังหวัดตั้งแต่ครั้งที่ทายเมื่อ ธ\.ค\. 2557/);
+  assert.match(trayView(contextOf({...state, history: null, at: 'KKN'}), 'history', new Map()).html, /กำลังโหลดผลทายอดีต/);
 });

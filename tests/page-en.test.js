@@ -33,8 +33,8 @@ test('what the page builds is English in every state; a name without an English 
   assert.match(plain(renderPanel(contextOf({...state, at: 'KKN'}))), /5 years ahead · Dec 2025 → Dec 2030 ?Projection −3\.3% Registered people down 3\.3% to about 1\.70 million, from 1\.76 million/);
   assert.equal(shortFinding(contextOf({...state, at: 'KKN', year: 2015})), 'Khon Kaen: registered people down 1.5% since Dec 2015');
   const history = plain(trayView(contextOf({...state, at: 'KKN'}), 'history', new Map()).html);
-  assert.match(history, /Had this method projected registered people in Khon Kaen five years ahead every December from 2000 to 2020, 21 starts in all, 14 would have missed the actual figure by no more than 1% · half of them by no more than 0\.65% · the widest by 5\.1% \(start Dec 2001 †\)/);
-  assert.match(history, /Source: Department of Provincial Administration · registered population by single age \(one file per province, December\), 1997–2025 · stat\.bora\.dopa\.go\.th · read 25 Dec 2026/);
-  assert.match(plain(renderPanel(contextOf({...state, at: 'BKK', year: 2015}))), /The figures of Dec 2015–2016 hold people added straight from the statistics files of the Department of Provincial Administration/);
-  assert.match(plain(renderPanel(contextOf({...state, at: 'PKN/S/770206', year: 2020}))), /without the part of Sam Krathai inside Rai Mai municipality, which CityMETER(&#39;|')s data counts from Dec 2023/);
+  assert.match(history, /14 of 21 tries were off by 1% or less Registered people in Khon Kaen, five years ahead, one try a year since 2000 · the worst was off by 5\.1% \(made in Dec 2001 †\)/);
+  assert.match(history, /Source: Department of Provincial Administration · registered population by single age, Dec 1997–2025 · stat\.bora\.dopa\.go\.th · read 25 Dec 2026/);
+  assert.match(plain(renderPanel(contextOf({...state, at: 'BKK', year: 2015}))), /Dec 2015–2016: people missing from CityMETER(&#39;|')s data are added from the Department of Provincial Administration(&#39;|')s files/);
+  assert.match(plain(renderPanel(contextOf({...state, at: 'PKN/S/770206', year: 2020}))), /Leaves out the part of Sam Krathai inside Rai Mai municipality, which has figures only from Dec 2023/);
 });

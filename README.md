@@ -1,6 +1,6 @@
 # CityMETER Population · 0.5.0
 
-Where registered people increase or decrease, at which ages and in which generations: every December from 2013 to 2025 as measured, and a tested projection to December 2030, for Thailand, 77 provinces, 928 districts and 7,436 subdistricts, with a back-test of 21 starts since 2000 for readers who want to know how far to trust it. One page in Thai; `?lang=en` reads it in English (`/en/` of earlier releases sends there).
+Where registered people increase or decrease, at which ages and in which generations: every December from 2013 to 2025 as measured, and a tested projection to December 2030, for Thailand, 77 provinces, 928 districts and 7,436 subdistricts, with “แม่นแค่ไหน / How accurate” for readers who want to know how far to trust it: the same method run on 21 past years since 2000 and read against what happened. One page in Thai; `?lang=en` reads it in English (`/en/` of earlier releases sends there).
 
 - [Product statement](PRODUCT_STATEMENT.md): the question, who it is for and what the page must do
 - [Data method](DATA_METHOD.md): sources, what production lacks and how it is filled, the projection, its two tests and its limits
@@ -30,6 +30,6 @@ node /path/to/CityMETER/scripts/check-new-demo.mjs . --family /path/to/administr
 | `js/app.js` | state, loading, the map, the controls |
 | `js/address.js`, `js/context.js` | the address, and what the page shows for one state (pure) |
 | `js/years.js`, `js/readings.js` | every December of any area, and one December read against another |
-| `js/panel.js`, `js/tray.js`, `js/cohort-view.js`, `js/history-view.js`, `js/projection-view.js` | the panel, the tray, the generation and method pictures, the back-test, the projection's words and chart |
+| `js/panel.js`, `js/tray.js`, `js/cohort-view.js`, `js/history-view.js`, `js/projection-view.js` | the panel, the tray, the generation and method pictures, “How accurate”, the projection's words and chart |
 | `js/projection-model.js` | the projection in the browser, equal to the published figures |
 | `js/shell/` | the family's shared code, byte for byte |

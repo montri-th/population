@@ -51,7 +51,7 @@ test('a subdistrict is read from its own file: every measured December since 201
   assert.deepEqual([o.low[4], o.high[4]], bandOf(own.v[1][4], index.bands.g0_14[own.k][4]));
   const pyramid = province('KKN').areas['KKN/S/400114'].pyr.at(-1);
   assert.equal(GROUPS.slice(1).reduce((s, g) => s + groupOfPyramid(pyramid, g), 0), groupOfPyramid(pyramid, 'tot'));
-  assert.match(sureText(o, 'th'), /ครึ่งหนึ่งของตำบลที่มีชายวัย 19–23 ปีมากผิดปกติ คลาดไม่เกิน 3\.0%/);
+  assert.match(sureText(o, 'th'), /^9 ใน 10 ตำบลที่มีชายวัย 19–23 ปีมากผิดปกติ พลาดไม่เกิน .* เมื่อลองทายปี 2568 จากข้อมูลถึงปี 2563 \(มักพลาดราว 3\.0%\)$/);
   assert.deepEqual(cautions(o, index, 'th').map(c => c.id), ['special']);
   assert.ok(!/ค่าย|ทหาร|army|camp|soldier/i.test(cautions(o, index, 'th')[0].text + cautions(o, index, 'en')[0].text), 'a sign in the figures, no claim about an institution');
 });
@@ -60,7 +60,7 @@ test('areas that miss the test say why and carry no figure; a small one gives it
   const held = outlook('CBI/S/200401');
   assert.equal(held.status, 'withheld');
   assert.equal(held.value, undefined);
-  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้ครึ่งหนึ่งคลาดเกิน 4\.2%/);
+  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้ปกติทายพลาดราว 4\.2% เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้/);
   assert.ok(!thai.test(withheldText(held, index, 'en')));
   assert.ok(!/proj-line|proj-band/.test(outlookChart(held, {lang: 'th'})), 'measured only');
   const byDistrict = Object.entries(province('CBI').file.areas).find(([, a]) => a.k === 6 && a.u < 0.03)[0];
@@ -73,34 +73,34 @@ test('areas that miss the test say why and carry no figure; a small one gives it
 });
 
 test('sizes read as people, and Bangkok keeps its own words for districts and subdistricts', () => {
-  const peers = at => sureText(outlook(at), 'th').match(/ครึ่งหนึ่งของ(.*?) ?คลาด/)[1];
-  assert.equal(peers('AYA/S/140404'), 'ตำบลที่มีไม่ถึง 2,500 คน');
-  assert.equal(peers('MSN/S/580105'), 'ตำบลที่มี 5,000–9,999 คน');
-  assert.equal(peers('BKK/S/104702'), 'แขวงและตำบลที่มี 20,000 คนขึ้นไป');
-  assert.match(sureText(outlook('BKK/S/104702'), 'en'), /half of subdistricts of 20,000 people or more missed/);
+  const peers = at => sureText(outlook(at), 'th').match(/^9 ใน 10 (.*?) ?พลาด/)[1];
+  assert.equal(peers('AYA/S/140404'), 'ตำบลขนาดไม่ถึง 2,500 คน');
+  assert.equal(peers('MSN/S/580105'), 'ตำบลขนาด 5,000–9,999 คน');
+  assert.equal(peers('BKK/S/104702'), 'แขวงและตำบลขนาด 20,000 คนขึ้นไป');
+  assert.match(sureText(outlook('BKK/S/104702'), 'en'), /^9 in 10 subdistricts of 20,000 people or more were off by/);
   const held = Object.keys(province('BKK').file.areas).find(id => outlook(id)?.status === 'withheld');
-  assert.match(withheldText(outlook(held), index, 'th'), /^ไม่แสดงประมาณการของแขวงนี้ เพราะ/);
+  assert.match(withheldText(outlook(held), index, 'th'), /^ยังไม่แสดงตัวเลขอนาคตของแขวงนี้ เพราะ/);
   const moved = {...outlook('KKN/D/4001'), moved: index.districtMoves.districts['BKK/D/1001'], thai: thaiLevels('BKK/D/1001')};
-  assert.match(cautions(moved, index, 'th')[0].text, /^ทะเบียนของเขตนี้เปลี่ยนถึง 3\.3% ในปีเดียว เขตและอำเภอแบบนี้/);
-  assert.ok(!/ประมาณการ/.test(outlookTable(outlook(held), {lang: 'th'})), 'the table of a withheld area speaks of measured figures only');
+  assert.match(cautions(moved, index, 'th')[0].text, /^ทะเบียนที่นี่เคยเปลี่ยนถึง 3\.3% ในปีเดียว เขตและอำเภอแบบนี้ปกติพลาดราว/);
+  assert.ok(!/ประมาณการ/.test(outlookTable(outlook(held), {lang: 'th'})), 'the table of a withheld area speaks of actual figures only');
 });
 
 test('the chart draws a border where measuring stops, the projection dashed on its own ground over the tested band, and nothing after 2030', () => {
   const o = outlook('KKN'), html = outlookChart(o, {newest: {month: '2026-11', value: 1750753}, lang: 'th'});
   for (const part of ['proj-zone', 'proj-band', 'proj-base', 'proj-line', 'trend-line']) assert.ok(html.includes(part), part);
-  assert.match(html, /<div class="proj-sides"[^>]*><span>วัดจริง<\/span><span>ประมาณการ<\/span>/);
+  assert.match(html, /<div class="proj-sides"[^>]*><span>ตัวเลขจริง<\/span><span>ประมาณการ<\/span>/);
   const tips = [...html.matchAll(/data-tip="([^"]*)"/g)].map(m => m[1].split('\n'));
   assert.equal(tips.length, 18, 'thirteen measured Decembers and five projected ones');
-  assert.deepEqual(tips[12], ['ธ.ค. 2568 · วัดจริง', '1,757,961 คน']);
-  assert.deepEqual(tips.at(-1), ['ธ.ค. 2573 · ประมาณการ', 'ราว 1.70 ล้านคน', 'ช่วง 80% 1.69–1.72 ล้าน']);
-  assert.ok(tips[13].at(-1).includes('พ.ย. 2569 · วัดจริง 1,750,753 คน'));
+  assert.deepEqual(tips[12], ['ธ.ค. 2568 · ตัวเลขจริง', '1,757,961 คน']);
+  assert.deepEqual(tips.at(-1), ['ธ.ค. 2573 · ประมาณการ', 'ราว 1.70 ล้านคน', 'น่าจะอยู่ระหว่าง 1.69–1.72 ล้าน']);
+  assert.ok(tips[13].at(-1).includes('พ.ย. 2569 · ตัวเลขจริง 1,750,753 คน'));
   assert.ok(!/2574|2031/.test(text(html)));
   assert.ok(!/#[0-9a-f]{3,6}\b|opacity/i.test(html), 'tokens only');
   assert.ok(!thai.test(outlookChart(o, {lang: 'en'})));
   const table = outlookTable(o, {lang: 'en'});
   assert.equal((table.match(/<tr[ >]/g) || []).length, 20, 'two headings, thirteen measured and five projected Decembers');
-  assert.ok(table.indexOf('Measured') < table.indexOf('1,757,961') && table.indexOf('1,757,961') < table.indexOf('Projection'), 'measured first, then the projection under its own heading');
-  assert.equal(newestText(o, '2026-11', 1750753, 'th'), 'พ.ย. 2569 วัดได้จริง 1,750,753 คน ห่างจากเส้นประมาณการ 0.1%');
+  assert.ok(table.indexOf('Actual') < table.indexOf('1,757,961') && table.indexOf('1,757,961') < table.indexOf('Projection'), 'actual figures first, then the projection under its own heading');
+  assert.equal(newestText(o, '2026-11', 1750753, 'th'), 'ล่าสุด พ.ย. 2569 มีจริง 1,750,753 คน ต่างจากที่คาดไว้ 0.1%');
 });
 
 test('a changed assumption shows the recommended line as its reference, no band, and says it has not been tested', () => {
@@ -110,9 +110,9 @@ test('a changed assumption shows the recommended line as its reference, no band,
   assert.equal(changedRows(index, file, at, settingOf({mig: 'now', births: 'trend'})), null);
   const html = outlookChart(o, {changed: values, lang: 'th'});
   assert.ok(html.includes('proj-line') && html.includes('proj-changed') && !html.includes('proj-band'));
-  assert.ok(!/ช่วง 80%/.test(html));
-  assert.equal(untestedText('th'), 'ยังไม่ได้ทดสอบย้อนหลังกับสมมติฐานนี้ จึงไม่มีแถบความคลาดเคลื่อน');
-  assert.equal(scenarioText(o, values, o.value, state, 'th'), 'ถ้าไม่มีการย้ายเข้า–ออกสุทธิ ธ.ค. 2573 จะมีราว 53,700 คน น้อยกว่าค่าที่แนะนำราว 3,010 คน');
+  assert.ok(!/ช่วงที่น่าจะเป็น|น่าจะอยู่ระหว่าง/.test(html));
+  assert.equal(untestedText('th'), 'แบบนี้ยังไม่เคยลองทายอดีต จึงยังบอกช่วงที่น่าจะเป็นไม่ได้');
+  assert.equal(scenarioText(o, values, o.value, state, 'th'), 'ถ้าไม่มีการย้ายเข้า–ออก ธ.ค. 2573 จะมีราว 53,700 คน น้อยกว่าที่คาดไว้ราว 3,010 คน');
   const both = scenarioText(o, values, o.value, {mig: 'more', births: 'flat'}, 'en');
   assert.match(both, /^If net migration is 1\.5 times that of recent years and the birth rate stays as it is now, Dec 2030: about 53,700 people/);
 });

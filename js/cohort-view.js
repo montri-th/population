@@ -27,7 +27,7 @@ export const december = year => (EN ? `Dec ${year}` : `ธ.ค. ${year + 543}`);
 /** The same under a chart; a narrow chart drops the month, which its title names (styles.css .x-month). */
 export const monthTick = year => { const [month, number] = december(year).split(' '); return `<span><span class="x-month">${month} </span>${number}</span>`; };
 export const yearWord = year => (EN ? String(year) : String(year + 543));
-export const stateWord = year => (isModelled(year) ? L('ประมาณการ', 'Projection') : L('วัดจริง', 'measured'));
+export const stateWord = year => (isModelled(year) ? L('ประมาณการ', 'Projection') : L('ตัวเลขจริง', 'actual'));
 /** People in full where they are measured, about (three figures) where they are projected. */
 export const people = (v, year) => (v === null || v === undefined ? L('ไม่มีข้อมูล', 'no data') : isModelled(year) ? num(round3(v)) : num(Math.round(v)));
 const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(v))}`;
@@ -73,7 +73,7 @@ const steps = (ages, y, lo, hi) => { let d = ''; for (let a = lo; a <= hi; a++) 
  */
 export function ageProfile({ages, reference, year, born, picked = '', scale}) {
   const ahead = isModelled(year);
-  if (!ages) return `<p class="chart-status">${L('ไม่มีข้อมูลรายอายุของเดือนนี้', 'There are no figures by single age for this December.')}</p>`;
+  if (!ages) return `<p class="chart-status">${L('ไม่มีข้อมูลรายอายุของปีนี้', 'There are no figures by single age for this year.')}</p>`;
   const axis = axisY([0, scale], {zero: true, integer: true}), {y} = axis, floor = y(0);
   let svg = `<defs>${Object.values(GENERATIONS).map(({series}) => `<pattern id="gen-stripe-${series}" class="gen-s${series}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="gen-stripe" width="2.9" height="5"/></pattern>`).join('')}</defs>`;
   if (ahead) svg += `<rect class="proj-zone" x="0" y="0" width="${W}" height="${H}"/>`;
@@ -112,7 +112,7 @@ function yearFrame({axis, marks, cells, label, year = null, caption = ''}) {
   if (year !== null) svg += `<rect class="year-mark" x="${f(yearX(year - SPAN.first) - slot / 2)}" y="0" width="${f(slot)}" height="${H}"/>`;
   svg += `${marks}<line class="proj-base" x1="${f(yearX(BASE_I))}" x2="${f(yearX(BASE_I))}" y1="0" y2="${H}"/>`;
   const share = `${(yearX(BASE_I) / W * 100).toFixed(1)}%`;
-  return `<figure class="trend-figure proj-figure">${caption ? `<figcaption>${caption}</figcaption>` : ''}<div class="proj-sides" style="--measured:${share}" aria-hidden="true"><span>${L('วัดจริง', 'Measured')}</span><span>${L('ประมาณการ', 'Projection')}</span></div>`
+  return `<figure class="trend-figure proj-figure">${caption ? `<figcaption>${caption}</figcaption>` : ''}<div class="proj-sides" style="--measured:${share}" aria-hidden="true"><span>${L('ตัวเลขจริง', 'Actual')}</span><span>${L('ประมาณการ', 'Projection')}</span></div>`
     + `<div ${plotAttrs(LANG_ID)}>${yAxisHtml(axis, LANG_ID)}<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" focusable="false">${svg}${hitsSvg(cells)}</svg>${TIP_HTML}`
     + `<div class="proj-x" style="--measured:${share}" aria-hidden="true">${[SPAN.first, SPAN.base, SPAN.last].map(monthTick).join('')}</div></div></figure>`;
 }
@@ -154,11 +154,11 @@ export function generationLines({series, year, picked = '', range = () => null, 
     const r = isModelled(yr) && id === picked ? range(id, yr) : null;
     return `${GENERATIONS[id].short} ${isModelled(yr) ? L('ราว ', 'about ') : ''}${people(v[i], yr)}${r ? ` (${aboutText(r, LANG_ID)})` : ''}`;
   })]));
-  return yearFrame({axis, marks, cells, year, label: L('จำนวนคนแต่ละรุ่นทุกเดือนธันวาคม 2556–2573 วัดจริงถึง ธ.ค. 2568 จากนั้นเป็นประมาณการ', 'People in each generation every December from 2013 to 2030: measured to Dec 2025, projected after it')});
+  return yearFrame({axis, marks, cells, year, label: L('จำนวนคนแต่ละรุ่นทุกเดือนธันวาคม 2556–2573 ตัวเลขจริงถึง ธ.ค. 2568 จากนั้นเป็นประมาณการ', 'People in each generation every December from 2013 to 2030: actual to Dec 2025, projected after it')});
 }
 
 /** What a figure of the year on view is compared with: the last measured December, or five years before it when that is the year on view. */
-export const comparedWith = year => (year === SPAN.base ? L('เทียบกับ ธ.ค. 2563', 'against Dec 2020') : year < SPAN.base ? L(`และส่วนที่เปลี่ยนถึง ${december(SPAN.base)}`, `and its change to ${december(SPAN.base)}`) : L(`เทียบกับ ${december(SPAN.base)}`, `against ${december(SPAN.base)}`));
+export const comparedWith = year => (year === SPAN.base ? L('เทียบกับ ธ.ค. 2563', 'against Dec 2020') : year < SPAN.base ? L(`และเปลี่ยนไปเท่าไรถึง ${december(SPAN.base)}`, `and its change to ${december(SPAN.base)}`) : L(`เทียบกับ ${december(SPAN.base)}`, `against ${december(SPAN.base)}`));
 /** The legend and the figures in one: a card a generation, its ages and people in the year on view and the change beside them.
  * `base`: the generations of the last measured December on the places the year on view has. */
 export function generationCards({series, born, year, base, picked = '', shown = () => true}) {
@@ -178,7 +178,7 @@ export function generationCards({series, born, year, base, picked = '', shown = 
 export function generationTable({series, total}) {
   const ids = Object.keys(series);
   const row = (yr, i) => `<tr data-state="${isModelled(yr) ? 'modelled' : 'measured'}"><th scope="row">${esc(december(yr))}${isModelled(yr) ? ` <small>${L('ประมาณการ', 'projection')}</small>` : ''}</th>${ids.map(id => `<td class="data-number">${series[id][i] === null ? '–' : people(series[id][i], yr)}</td>`).join('')}<td class="data-number">${total[i] === null ? L('ไม่มีข้อมูล', 'no data') : people(total[i], yr)}</td></tr>`;
-  return `<table class="gen-years"><caption>${L('คนในทะเบียนที่มีอายุ แยกตามรุ่น เดือนธันวาคมของแต่ละปี · ประมาณการปัดเป็นเลขนัยสำคัญสามตัว · – = ยังไม่เกิด หรือไม่แสดงเพราะการทดสอบคลาดเกินเกณฑ์', 'People with an age in the register by generation, December of each year · projections to three significant figures · – = not born yet, or not shown because the test misses its limit')}</caption><thead><tr><th scope="col">${L('เดือน', 'Month')}</th>${ids.map(id => `<th scope="col">${esc(GENERATIONS[id].short)}</th>`).join('')}<th scope="col">${L('ทุกรุ่น', 'All')}</th></tr></thead><tbody>${YEARS.map(row).join('')}</tbody></table>`;
+  return `<table class="gen-years"><caption>${L('จำนวนคนแต่ละรุ่น ณ ธ.ค. ของแต่ละปี · ตัวเลขประมาณการปัดให้อ่านง่าย · – = ยังไม่เกิด หรือยังทายได้ไม่แม่นพอ', 'People of each generation in December of each year · projections are rounded · – = not born yet, or not accurate enough to show')}</caption><thead><tr><th scope="col">${L('เดือน', 'Month')}</th>${ids.map(id => `<th scope="col">${esc(GENERATIONS[id].short)}</th>`).join('')}<th scope="col">${L('ทุกรุ่น', 'All')}</th></tr></thead><tbody>${YEARS.map(row).join('')}</tbody></table>`;
 }
 
 // ---- the calculation ----
@@ -239,8 +239,8 @@ const testText = v => `${fixed(v * 100, 1, LANG_ID)}%`;
 /** How far the method missed five years ahead at this level: a dot at the median, a bar to the miss nine in ten stayed within. */
 function missChart(rows) {
   const top = Math.max(0.05, ...rows.map(r => r.p90));
-  return `<div class="miss"><p class="miss-head" aria-hidden="true"><span></span><span></span><span>${L('ครึ่งหนึ่งคลาดไม่เกิน', 'Half within')}</span><span>${L('9 ใน 10 ไม่เกิน', '9 in 10 within')}</span></p><ul class="miss-list">${rows.map(r => `<li><span class="miss-name">${r.name}</span><span class="miss-track" aria-hidden="true"><span class="miss-bar" style="width:${(r.p90 / top * 100).toFixed(1)}%"></span><span class="miss-dot" style="left:${(r.mdape / top * 100).toFixed(1)}%"></span></span>`
-    + `<span class="miss-value data-number"><span class="sr-only">${L('ครึ่งหนึ่งคลาดไม่เกิน', 'half within')} </span>${testText(r.mdape)}</span><span class="miss-value data-number"><span class="sr-only">${L('9 ใน 10 ไม่เกิน', '9 in 10 within')} </span>${testText(r.p90)}</span></li>`).join('')}</ul></div>`;
+  return `<div class="miss"><p class="miss-head" aria-hidden="true"><span></span><span></span><span>${L('ปกติพลาดราว', 'Usually off by')}</span><span>${L('9 ใน 10 ไม่เกิน', '9 in 10 within')}</span></p><ul class="miss-list">${rows.map(r => `<li><span class="miss-name">${r.name}</span><span class="miss-track" aria-hidden="true"><span class="miss-bar" style="width:${(r.p90 / top * 100).toFixed(1)}%"></span><span class="miss-dot" style="left:${(r.mdape / top * 100).toFixed(1)}%"></span></span>`
+    + `<span class="miss-value data-number"><span class="sr-only">${L('ปกติพลาดราว', 'usually off by')} </span>${testText(r.mdape)}</span><span class="miss-value data-number"><span class="sr-only">${L('9 ใน 10 ไม่เกิน', '9 in 10 within')} </span>${testText(r.p90)}</span></li>`).join('')}</ul></div>`;
 }
 
 /**
@@ -260,30 +260,31 @@ export function method({years, at, name, parent, cube, bornIn, tests, peers}) {
   const births = columns([{values: babies, series: 1}], {label: L('เด็กอายุไม่ถึง 1 ปี ทุกเดือนธันวาคม', 'Children under one, every December'),
     tip: yr => { const v = babies[yr - SPAN.first]; return [`${december(yr)} · ${stateWord(yr)}`, `${L('เด็กอายุไม่ถึง 1 ปี', 'Under one')} ${isModelled(yr) ? L('ราว ', 'about ') : ''}${people(v, yr)}`]; }});
   const newborn = [null, ...all.map(s => s.newborn)], others = [null, ...all.map(s => s.others)], net = newborn.map((v, i) => (v === null || others[i] === null ? null : v + others[i]));
-  const yearly = columns([{values: newborn, series: 1}, {values: others, series: 9}], {net, label: L('เด็กเกิดใหม่ คนเดิมที่เปลี่ยนสุทธิ และผลรวม ในแต่ละปี', 'The newborn, the net change of everybody else and the sum, each year'),
-    tip: (yr, i) => [`${december(yr)} · ${stateWord(yr)}`, ...(net[i] === null ? [L('ไม่มีปีก่อนให้เทียบ', 'No earlier December to compare')] : [`${L('เด็กเกิดใหม่', 'Newborn')} ${change(newborn[i], isModelled(yr))}`, `${L('คนเดิม', 'Everybody else')} ${change(others[i], isModelled(yr))}`, `${L('รวม', 'Together')} ${change(net[i], isModelled(yr))}`])]});
+  const yearly = columns([{values: newborn, series: 1}, {values: others, series: 9}], {net, label: L('เด็กเกิดใหม่ การเสียชีวิตกับการย้าย และผลรวม ในแต่ละปี', 'The newborn, deaths and moves, and the sum, each year'),
+    tip: (yr, i) => [`${december(yr)} · ${stateWord(yr)}`, ...(net[i] === null ? [L('ไม่มีปีก่อนให้เทียบ', 'No earlier December to compare')] : [`${L('เด็กเกิดใหม่', 'Newborn')} ${change(newborn[i], isModelled(yr))}`, `${L('เสียชีวิตและย้าย', 'Deaths and moves')} ${change(others[i], isModelled(yr))}`, `${L('รวม', 'Together')} ${change(net[i], isModelled(yr))}`])]});
   const sum = list => list.slice(BASE_I + 1).reduce((s, v) => s + (v ?? 0), 0), born5 = sum(newborn), rest5 = sum(others);
   const trend = percentText(b.trend * 100, LANG_ID).replace(/^[+−]/, '');
   const stripes = `<svg width="0" height="0" class="stripe-defs" aria-hidden="true" focusable="false"><defs>${[1, 9].map(n => `<pattern id="gen-stripe-${n}" class="gen-s${n}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="gen-stripe" width="2.9" height="5"/></pattern>`).join('')}</defs></svg>`;
   const choose = `<label class="born-field"><span>${L('ปีเกิด', 'Birth year')}</span><button type="button" class="btn" data-action="born-back" aria-label="${L('ปีเกิดก่อนหน้า', 'Earlier birth year')}">‹</button><output class="data-number" id="born-value">${yearWord(bornIn)}</output><button type="button" class="btn" data-action="born-on" aria-label="${L('ปีเกิดถัดไป', 'Later birth year')}">›</button></label>`;
   return `${stripes}<div class="method-steps">
-<section class="method-step"><h3><span class="step-number">1</span>${L('คนเดิมอายุเพิ่มปีละ 1 ปี', 'Everyone grows one year older')}</h3>${choose}
+<section class="method-step"><h3><span class="step-number">1</span>${L('ทุกคนแก่ขึ้นปีละ 1 ปี', 'Everyone grows one year older')}</h3>${choose}
 <p class="step-title">${L(`คนที่เกิดราวปี ${bornIn + 543} ใน${name}`, `People born about ${bornIn} in ${name}`)}</p>${line}
-<p>${L(`${step.window} ปีล่าสุด คนอายุ ${step.age} ปีทุก 100 คน กลายเป็นคนอายุ ${step.age + 1} ปี <b>${per(share)}</b> คนในปีถัดไป เพราะมีคนย้ายเข้า ย้ายออก และเสียชีวิต`,
-    `In the last ${step.window} years, every 100 people aged ${step.age} became <b>${per(share)}</b> aged ${step.age + 1}, through moves in, moves out and deaths`)}</p>
+<p>${L(`ดูจาก ${step.window} ปีล่าสุด คนอายุ ${step.age} ปีทุก 100 คน ปีต่อมา${share < 100 ? 'เหลือ' : 'เป็น'} <b>${per(share)}</b> คน เพราะมีคนย้ายเข้า ย้ายออก และเสียชีวิต`,
+    `In the last ${step.window} years, every 100 people aged ${step.age} were <b>${per(share)}</b> a year later, after moves in, moves out and deaths`)}</p>
 <p class="step-sum"><span>${december(SPAN.base)}<b class="data-number">${num(step.base)}</b></span><i aria-hidden="true">→</i><span>${december(next)}<b class="data-number">${people(step.next, next)}</b><em>${L('ประมาณการ', 'projection')}</em></span></p></section>
-<section class="method-step"><h3><span class="step-number">2</span>${L('เติมเด็กที่จะเกิด', 'Add the children who will be born')}</h3>
+<section class="method-step"><h3><span class="step-number">2</span>${L('เติมเด็กเกิดใหม่', 'Add the newborn')}</h3>
 <p class="step-title">${L(`เด็กอายุไม่ถึง 1 ปี ใน${name}`, `Children under one in ${name}`)}</p>${births}
-<p>${L(`หญิงอายุ 15–49 ปีราว ${people(b.women, next)} คน × เด็กราว <b>${per(b.rate)}</b> คนต่อหญิง 1,000 คน = ราว <b>${people(b.newborn, next)}</b> คน ณ ${december(next)}`,
+<p>${L(`หญิงอายุ 15–49 ปี ราว ${people(b.women, next)} คน × เด็กเกิดราว <b>${per(b.rate)}</b> คนต่อหญิง 1,000 คน = เด็กราว <b>${people(b.newborn, next)}</b> คนใน ${december(next)}`,
     `About ${people(b.women, next)} women aged 15–49 × about <b>${per(b.rate)}</b> children per 1,000 women = about <b>${people(b.newborn, next)}</b> in ${december(next)}`)}</p>
-<p>${b.trend < 0 ? L(`อัตรานี้ลดลงราวปีละ ${trend} ในช่วงที่ผ่านมา${kind === 'subdistrict' ? ' (แนวโน้มของทั้งอำเภอหรือเขต)' : ''} จึงคาดว่าจะลดต่อ แต่ลดช้าลงทุกปี`, `The rate fell by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep falling, more slowly each year`)
-    : L(`อัตรานี้เพิ่มขึ้นราวปีละ ${trend} ในช่วงที่ผ่านมา${kind === 'subdistrict' ? ' (แนวโน้มของทั้งอำเภอหรือเขต)' : ''} จึงคาดว่ายังเพิ่มต่อ แต่ช้าลงทุกปี`, `The rate rose by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep rising, more slowly each year`)}</p></section>
+<p>${b.trend < 0 ? L(`อัตรานี้ลดลงราวปีละ ${trend}${kind === 'subdistrict' ? ' (ดูจากทั้งอำเภอหรือเขต)' : ''} จึงให้ลดต่อ แต่ช้าลงเรื่อย ๆ`, `The rate fell by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep falling, more slowly each year`)
+    : L(`อัตรานี้เพิ่มขึ้นราวปีละ ${trend}${kind === 'subdistrict' ? ' (ดูจากทั้งอำเภอหรือเขต)' : ''} จึงให้เพิ่มต่อ แต่ช้าลงเรื่อย ๆ`, `The rate rose by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep rising, more slowly each year`)}</p></section>
 <section class="method-step"><h3><span class="step-number">3</span>${L('ทำซ้ำ 5 ปี แล้วรวมกัน', 'Repeat for five years and add up')}</h3>
 <p class="step-title">${L('แต่ละปีคนเพิ่มหรือลดจากอะไร', 'What adds and takes away people each year')}</p>${yearly}
-<ul class="trend-legend"><li><i class="key-box gen-s1"></i>${L('เด็กเกิดใหม่', 'Newborn')}</li><li><i class="key-box gen-s9"></i>${L('คนเดิม เปลี่ยนสุทธิ (เสียชีวิต ย้ายเข้า–ออก แก้ทะเบียน)', 'Everybody else, net (deaths, moves, corrections of the register)')}</li><li><i class="key-line"></i>${L('ผลรวมของปี', 'Sum of the year')}</li></ul>
-<p>${L(`ใน 5 ปีข้างหน้า เด็กเกิดใหม่ราว <b>${change(born5, true)}</b> คน · คนเดิมเปลี่ยนสุทธิราว <b>${change(rest5, true)}</b> คน · รวมราว <b>${change(born5 + rest5, true)}</b> คน`, `Over the next five years: newborn about <b>${change(born5, true)}</b>, everybody else about <b>${change(rest5, true)}</b>, together about <b>${change(born5 + rest5, true)}</b>`)}${parent ? L(` · ปรับแต่ละอายุและเพศให้รวมกันเท่ากับ${parent}`, ` · each age and sex is scaled so the parts add up to ${parent}`) : ''}</p></section>
+<ul class="trend-legend"><li><i class="key-box gen-s1"></i>${L('เด็กเกิดใหม่', 'Newborn')}</li><li><i class="key-box gen-s9"></i>${L('เสียชีวิตและย้ายเข้า–ออก (หักลบแล้ว)', 'Deaths and moves, net')}</li><li><i class="key-line"></i>${L('ผลรวมของปี', 'Sum of the year')}</li></ul>
+<p>${L(`รวม 5 ปี: เด็กเกิดใหม่ราว <b>${change(born5, true)}</b> คน · เสียชีวิตและย้ายราว <b>${change(rest5, true)}</b> คน · รวมแล้วราว <b>${change(born5 + rest5, true)}</b> คน`, `Over five years: newborn about <b>${change(born5, true)}</b>, deaths and moves about <b>${change(rest5, true)}</b>, together about <b>${change(born5 + rest5, true)}</b>`)}${parent ? L(` · แล้วปรับให้ทุกพื้นที่รวมกันเท่ากับ${parent}`, ` · then scaled so that all parts add up to ${parent}`) : ''}</p></section>
 <section class="method-step"><h3><span class="step-number">✓</span>${L('ลองทายอดีตก่อน', 'Tried on the past first')}</h3>
-<p class="step-title">${L(`ใช้ข้อมูลถึง ธ.ค. 2563 ทาย ธ.ค. 2568 แล้วเทียบกับค่าจริงของ ${peers}`, `From data to Dec 2020, Dec 2025 was projected and compared with what was measured in ${peers}`)}</p>${missChart(tests)}
-<p class="hint">${L('เด็กที่ยังไม่เกิดเป็นส่วนที่ไม่แน่นอนที่สุด และจากการทดสอบ วิธีนี้มักคาดจำนวนเด็กเกิดใหม่สูงเกินจริง', 'Children not born yet are the least certain part, and when tested the method tended to put the newborn too high')}</p></section>
+<p class="step-title">${L(`ใช้ข้อมูลถึง ธ.ค. 2563 ทาย ธ.ค. 2568 แล้วเทียบกับตัวเลขจริงของ ${peers}`, `Dec 2025 was projected from data to Dec 2020 and compared with the actual figures of ${peers}`)}</p>${missChart(tests)}
+<p class="hint">${L('เด็กที่ยังไม่เกิดคาดยากที่สุด และวิธีนี้มักทายเด็กเกิดใหม่สูงไป', 'Children not born yet are the hardest part, and the method tends to put the newborn too high')}</p>
+<p class="section-actions"><button type="button" class="btn" data-action="tray" data-id="history">${L('ดูผลทายอดีตทุกปี', 'See every past try')}</button></p></section>
 </div>`;
 }

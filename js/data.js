@@ -96,7 +96,7 @@ export const yearsData = version => cached(projections, 'years', async () => {
   return doc;
 });
 
-/** The long test of the published method on the register's own files: read when the reader opens “ทดสอบย้อนหลัง”. */
+/** The long test of the published method on the register's own files: read when the reader opens “แม่นแค่ไหน”. */
 export const historyData = version => cached(projections, 'history', async () => {
   const doc = await (await response(`data/register/history.json?${version}`, 'no-cache')).json();
   if (doc?.schema !== 'citymeter-population-history/1' || !doc.areas?.TH || !doc.summary?.all || !doc.byStart) throw new Error('Invalid back-test');

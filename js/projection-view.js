@@ -143,8 +143,8 @@ export function findingText(o, lang) {
 }
 
 const SETTING_TEXT = {
-  mig: {none: ['ไม่มีการย้ายเข้า–ออกสุทธิ', 'there is no net migration'], more: ['การย้ายเข้า–ออกสุทธิเป็น 1.5 เท่าของช่วงที่ผ่านมา', 'net migration is 1.5 times that of recent years']},
-  births: {flat: ['อัตราเกิดคงที่เท่าตอนนี้', 'the birth rate stays as it is now']},
+  mig: {none: ['ไม่มีการย้ายเข้า–ออก', 'there is no net migration'], more: ['การย้ายเข้า–ออกเป็น 1.5 เท่าของที่ผ่านมา', 'net migration is 1.5 times that of recent years']},
+  births: {flat: ['อัตราเกิดเท่าตอนนี้', 'the birth rate stays as it is now']},
 };
 /** The finding of a changed assumption: what is assumed, the figure, and its distance from the recommended one. */
 export function scenarioText(o, values, reference, {mig, births}, lang) {
@@ -153,34 +153,34 @@ export function scenarioText(o, values, reference, {mig, births}, lang) {
   const end = periodLabel(last(o.years), lang), [, , th, en] = NAMES[o.group];
   const about = peopleText(aboutText(v, lang), lang);
   const more = peopleText(aboutText(Math.abs(d), lang), lang);
-  return pick(lang, `ถ้า${parts.join('และ')} ${end} จะมี${o.group === 'tot' ? '' : th}ราว ${about} ${near ? 'เท่ากับค่าที่แนะนำ' : `${d < 0 ? 'น้อยกว่า' : 'มากกว่า'}ค่าที่แนะนำราว ${more}`}`,
-    `If ${parts.join(' and ')}, ${end}: about ${o.group === 'tot' ? about : `${aboutText(v, lang)} ${en}`}, ${near ? 'the same as the recommended figure' : `${more} ${d < 0 ? 'fewer' : 'more'} than the recommended figure`}`);
+  return pick(lang, `ถ้า${parts.join('และ')} ${end} จะมี${o.group === 'tot' ? '' : th}ราว ${about} ${near ? 'เท่ากับที่คาดไว้' : `${d < 0 ? 'น้อยกว่า' : 'มากกว่า'}ที่คาดไว้ราว ${more}`}`,
+    `If ${parts.join(' and ')}, ${end}: about ${o.group === 'tot' ? about : `${aboutText(v, lang)} ${en}`}, ${near ? 'the same as projected' : `${more} ${d < 0 ? 'fewer' : 'more'} than projected`}`);
 }
-export const untestedText = lang => pick(lang, 'ยังไม่ได้ทดสอบย้อนหลังกับสมมติฐานนี้ จึงไม่มีแถบความคลาดเคลื่อน', 'This assumption has not been tested on past years, so it has no error band.');
+export const untestedText = lang => pick(lang, 'แบบนี้ยังไม่เคยลองทายอดีต จึงยังบอกช่วงที่น่าจะเป็นไม่ได้', 'This has not been tried on past years, so there is no likely range to show.');
 
 const sizeText = (klass, lang) => (klass.from === 0 ? pick(lang, `ไม่ถึง ${numberText(klass.to, lang)} คน`, `under ${numberText(klass.to, lang)} people`)
   : klass.to === null ? pick(lang, `${numberText(klass.from, lang)} คนขึ้นไป`, `${numberText(klass.from, lang)} people or more`)
     : pick(lang, `${numberText(klass.from, lang)}–${numberText(klass.to - 1, lang)} คน`, `${numberText(klass.from, lang)}–${numberText(klass.to - 1, lang)} people`));
 
-/** Which tested areas this one is read against. */
+/** Which tested areas this one is read against, as the sentence of sureText names them. */
 function peersText(o, lang) {
   if (o.kind === 'country' || o.kind === 'province') return pick(lang, 'จังหวัด', 'provinces');
   if (o.kind === 'district') return pick(lang, o.thai.districts, 'districts');
-  if (o.klass.id === 'sp') return pick(lang, `${o.thai.subdistricts}ที่มีชายวัย 19–23 ปีมากผิดปกติ`, 'subdistricts with unusually many men aged 19–23');
-  return pick(lang, `${o.thai.subdistricts}ที่มี${o.klass.from === 0 ? '' : ' '}${sizeText(o.klass, lang)}`, `subdistricts of ${sizeText(o.klass, lang)}`);
+  if (o.klass.id === 'sp') return pick(lang, `${o.thai.subdistricts}ที่มีชายวัย 19–23 ปีมากผิดปกติ `, 'subdistricts with unusually many men aged 19–23');
+  return pick(lang, `${o.thai.subdistricts}ขนาด${o.klass.from === 0 ? '' : ' '}${sizeText(o.klass, lang)} `, `subdistricts of ${sizeText(o.klass, lang)}`);
 }
 /** How sure: the misses of the back-test in plain words. */
 export function sureText(o, lang) {
   const half = missText(o.tested.mdape, lang), nine = missText(o.tested.p90, lang), who = peersText(o, lang), country = o.kind === 'country';
-  return pick(lang, `ทดสอบกับปีที่รู้ผลแล้ว ล่วงหน้า 5 ปี ครึ่งหนึ่งของ${who}${o.klass ? ' ' : ''}คลาดไม่เกิน ${half} และ 9 ใน 10 ไม่เกิน ${nine}${country ? ' ยอดทั้งประเทศใช้ช่วงคลาดเคลื่อนของจังหวัด' : ''}`,
-    `Tested on past years, five years ahead: half of ${who} missed by ${half} or less, and 9 in 10 by ${nine} or less.${country ? " The country takes the provinces' range." : ''}`);
+  return pick(lang, `9 ใน 10 ${who}พลาดไม่เกิน ${nine} เมื่อลองทายปี 2568 จากข้อมูลถึงปี 2563 (มักพลาดราว ${half})${country ? ' · ทั้งประเทศใช้ช่วงเดียวกับจังหวัด' : ''}`,
+    `9 in 10 ${who} were off by ${nine} or less when 2025 was projected from data to 2020 (usually by about ${half}).${country ? " The country takes the provinces' range." : ''}`);
 }
 /** The newest measured month against the dashed line. */
 export function newestText(o, month, value, lang) {
   if (value === null || !(month > last(o.months)) || o.status !== 'projected') return '';
-  const e = readAt(o, month) / value - 1, gap = missText(Math.abs(e), lang);
-  return pick(lang, `${periodLabel(month, lang)} วัดได้จริง ${numberText(value, lang)} คน ห่างจากเส้นประมาณการ ${gap}`,
-    `${periodLabel(month, lang)}: ${numberText(value, lang)} people measured, ${gap} from the projected line.`);
+  const e = readAt(o, month) / value - 1, gap = missText(Math.abs(e), lang), same = Math.abs(e) < 0.0005;
+  return pick(lang, `ล่าสุด ${periodLabel(month, lang)} มีจริง ${numberText(value, lang)} คน ${same ? 'ตรงกับที่คาดไว้' : `ต่างจากที่คาดไว้ ${gap}`}`,
+    `Latest count, ${periodLabel(month, lang)}: ${numberText(value, lang)} people, ${same ? 'as projected' : `${gap} from the projection`}.`);
 }
 /** The projected line read at a month inside its first year. */
 function readAt(o, month) {
@@ -193,21 +193,21 @@ export function cautions(o, index, lang) {
   const out = [];
   if (o.moved) {
     const m = index.districtMoves;
-    out.push({id: 'moved', text: pick(lang, `ทะเบียนของ${o.thai.district}นี้เปลี่ยนถึง ${missText(o.moved, lang)} ในปีเดียว ${o.thai.districts}แบบนี้ครึ่งหนึ่งเคยคลาดเกิน ${missText(m.moved.mdape, lang)} (${o.thai.districts}อื่น ${missText(m.others.mdape, lang)}) ค่าจริงจึงอาจอยู่นอกช่วง`,
-      `This district's register moved ${missText(o.moved, lang)} in one year. Districts like this missed by ${missText(m.moved.mdape, lang)} at the median (others ${missText(m.others.mdape, lang)}), so the actual value may fall outside the band.`)});
+    out.push({id: 'moved', text: pick(lang, `ทะเบียนที่นี่เคยเปลี่ยนถึง ${missText(o.moved, lang)} ในปีเดียว ${o.thai.districts}แบบนี้ปกติพลาดราว ${missText(m.moved.mdape, lang)} (${o.thai.districts}อื่น ${missText(m.others.mdape, lang)}) ตัวเลขจริงจึงอาจหลุดช่วงที่บอกไว้`,
+      `The register here once moved ${missText(o.moved, lang)} in one year. Districts like this are usually off by about ${missText(m.moved.mdape, lang)} (others ${missText(m.others.mdape, lang)}), so the actual figure may fall outside the range.`)});
   }
   if (o.special) {
-    out.push({id: 'special', text: pick(lang, `ทะเบียนมีชายวัย 19–23 ปีมากกว่าหญิงวัยเดียวกันผิดปกติ${o.special === 'cycle' ? ' และลดลงเป็นรอบทุก เม.ย. และ ต.ค.' : ''} ถ้ากลุ่มนี้เปลี่ยนขนาด ประมาณการจะคลาดมากกว่า${o.thai.subdistrict}ทั่วไป`,
-      `The register holds unusually many men aged 19–23${o.special === 'cycle' ? ', who fall every April and October' : ''}. If that group changes size, the projection will miss by more than elsewhere.`)});
+    out.push({id: 'special', text: pick(lang, `ที่นี่มีชายวัย 19–23 ปีมากผิดปกติ${o.special === 'cycle' ? ' และลดลงทุก เม.ย. กับ ต.ค.' : ''} ถ้าคนกลุ่มนี้มาหรือไปมากกว่าเดิม ตัวเลขจะพลาดได้มาก`,
+      `The register here holds unusually many men aged 19–23${o.special === 'cycle' ? ', fewer every April and October' : ''}. If that group changes size, the figure can miss by a lot.`)});
   }
-  if (o.small) out.push({id: 'small', text: pick(lang, 'มีคนไม่ถึง 1,000 คน จึงแสดงเฉพาะยอดรวมทุกอายุ และตัวเลขแกว่งได้มาก', 'Fewer than 1,000 people, so only the all-ages total is given, and it can swing widely.')});
+  if (o.small) out.push({id: 'small', text: pick(lang, 'มีคนไม่ถึง 1,000 คน ตัวเลขแกว่งง่าย จึงแสดงเฉพาะยอดรวม', 'Fewer than 1,000 people: the figure swings easily, so only the total is shown.')});
   return out;
 }
 /** Why an area has no projection: its register jumped, and the class it belongs to misses the test. */
 export function withheldText(o, index, lang) {
   const t = index.tested.un.tot, limit = missText(index.method.notProjected.yearlyChange, lang), own = o.change >= index.method.notProjected.yearlyChange;
-  return pick(lang, `ไม่แสดงประมาณการของ${o.thai.subdistrict}นี้ เพราะ${own ? `คนในทะเบียนเปลี่ยนถึง ${missText(o.change, lang)} ในปีเดียว` : `ทะเบียนของ${o.thai.district}นี้เปลี่ยนเกิน ${limit} ในปีเดียว`} ${o.thai.subdistricts}แบบนี้ครึ่งหนึ่งคลาดเกิน ${missText(t.mdape, lang)} เมื่อทดสอบล่วงหน้า 5 ปี ซึ่งเกินเกณฑ์ 3%`,
-    `No projection is shown for this subdistrict: ${own ? `its register moved ${missText(o.change, lang)} in one year` : `its district's register moved more than ${limit} in one year`}. Subdistricts like this missed by ${missText(t.mdape, lang)} at the median five years ahead, over the 3% limit.`);
+  return pick(lang, `ยังไม่แสดงตัวเลขอนาคตของ${o.thai.subdistrict}นี้ เพราะ${own ? `ทะเบียนเคยเปลี่ยนถึง ${missText(o.change, lang)} ในปีเดียว` : `ทะเบียนของทั้ง${o.thai.district}เคยเปลี่ยนเกิน ${limit} ในปีเดียว`} ${o.thai.subdistricts}แบบนี้ปกติทายพลาดราว ${missText(t.mdape, lang)} เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้`,
+    `No projection for this subdistrict yet: ${own ? `its register moved ${missText(o.change, lang)} in one year` : `its district's register moved more than ${limit} in one year`}. Subdistricts like this are usually off by about ${missText(t.mdape, lang)}, over this page's limit of 3%.`);
 }
 
 // ---- pieces ----
@@ -246,24 +246,24 @@ export function outlookChart(o, {changed = null, newest = null, year = null, lan
   if (newest?.value) svg += `<g class="trend-s8">${circle(at, newest.value)}</g>`;
 
   const half = (W - 2 * PAD) / (2 * (n - 1)), people = v => peopleText(numberText(v, lang), lang), about = v => pick(lang, `ราว ${peopleText(aboutText(v, lang), lang)}`, `about ${aboutText(v, lang)} people`);
-  const cells = hist.map((v, i) => ({a: x(i) - half, b: x(i) + half, tip: [`${periodLabel(o.months[i], lang)} · ${pick(lang, 'วัดจริง', 'measured')}`, v === null ? pick(lang, 'ไม่มีข้อมูล', 'No data') : people(v)]}));
+  const cells = hist.map((v, i) => ({a: x(i) - half, b: x(i) + half, tip: [`${periodLabel(o.months[i], lang)} · ${pick(lang, 'ตัวเลขจริง', 'actual')}`, v === null ? pick(lang, 'ไม่มีข้อมูล', 'No data') : people(v)]}));
   o.years.forEach((year, j) => {
     if (!projected) return;
     const tip = [`${periodLabel(year, lang)} · ${pick(lang, 'ประมาณการ', 'projected')}`, about(ahead[j])];
-    if (band) tip.push(`${pick(lang, 'ช่วง 80%', '80% band')} ${aboutText([o.low[j], o.high[j]], lang)}`);
-    if (changed) tip.push(`${pick(lang, 'สมมติฐานที่เปลี่ยน', 'Changed assumption')} ${about(changed[j])}`);
+    if (band) tip.push(`${pick(lang, 'น่าจะอยู่ระหว่าง', 'likely range')} ${aboutText([o.low[j], o.high[j]], lang)}`);
+    if (changed) tip.push(`${pick(lang, 'แบบที่ลองเปลี่ยน', 'Your setting')} ${about(changed[j])}`);
     cells.push({a: x(next(j)) - half, b: x(next(j)) + half, tip});
   });
-  if (newest?.value) cells[b + 1]?.tip.push(`${periodLabel(newest.month, lang)} · ${pick(lang, 'วัดจริง', 'measured')} ${people(newest.value)}`);
+  if (newest?.value) cells[b + 1]?.tip.push(`${periodLabel(newest.month, lang)} · ${pick(lang, 'ตัวเลขจริง', 'actual')} ${people(newest.value)}`);
   const share = `${((x(b) / W) * 100).toFixed(1)}%`;
   const key = (body, text) => `<li><svg class="trend-key" viewBox="0 0 28 12" aria-hidden="true">${body}</svg><span>${esc(text)}</span></li>`;
   const swatch = cls => `<polyline class="${cls}" points="2,6 26,6"/>`;
-  const legend = [key(`<g class="trend-s8">${swatch('trend-line')}<circle class="trend-marker" cx="14" cy="6" r="3"/></g>`, pick(lang, 'วัดจริง', 'Measured'))];
+  const legend = [key(`<g class="trend-s8">${swatch('trend-line')}<circle class="trend-marker" cx="14" cy="6" r="3"/></g>`, pick(lang, 'ตัวเลขจริง', 'Actual'))];
   if (projected) legend.push(key(swatch('proj-halo') + swatch('proj-line'), changed ? pick(lang, 'ค่าที่แนะนำ', 'Recommended') : pick(lang, 'ประมาณการ', 'Projection')));
-  if (band) legend.push(key('<rect class="proj-band" x="2" y="1" width="24" height="10" rx="2"/>', pick(lang, 'ช่วงที่ครอบค่าจริง 8 ใน 10 ครั้งเมื่อทดสอบ', 'Where the actual value fell 8 times in 10 when tested')));
-  if (changed) legend.push(key(`<g class="trend-s2 proj-changed">${swatch('trend-line')}<rect class="trend-marker" x="11" y="3" width="6" height="6"/></g>`, pick(lang, 'สมมติฐานที่เปลี่ยน', 'Changed assumption')));
-  const label = projected ? (changed ? pick(lang, 'กราฟค่าวัดจริงและประมาณการสองสมมติฐาน', 'Measured figures and two projected settings') : findingText(o, lang)) : pick(lang, 'กราฟค่าวัดจริง ปีต่อปี (เดือนธันวาคม)', 'Measured figures each December');
-  return `<figure class="trend-figure proj-figure"><div class="proj-sides" style="--measured:${share}" aria-hidden="true"><span>${pick(lang, 'วัดจริง', 'Measured')}</span><span>${projected ? projectionWord(lang) : pick(lang, 'ไม่แสดง', 'Not shown')}</span></div>`
+  if (band) legend.push(key('<rect class="proj-band" x="2" y="1" width="24" height="10" rx="2"/>', pick(lang, 'ช่วงที่น่าจะเป็น', 'Likely range')));
+  if (changed) legend.push(key(`<g class="trend-s2 proj-changed">${swatch('trend-line')}<rect class="trend-marker" x="11" y="3" width="6" height="6"/></g>`, pick(lang, 'แบบที่ลองเปลี่ยน', 'Your setting')));
+  const label = projected ? (changed ? pick(lang, 'กราฟตัวเลขจริงและประมาณการสองแบบ', 'Actual figures and two projected settings') : findingText(o, lang)) : pick(lang, 'กราฟตัวเลขจริง ปีต่อปี (เดือนธันวาคม)', 'Actual figures each December');
+  return `<figure class="trend-figure proj-figure"><div class="proj-sides" style="--measured:${share}" aria-hidden="true"><span>${pick(lang, 'ตัวเลขจริง', 'Actual')}</span><span>${projected ? projectionWord(lang) : pick(lang, 'ไม่แสดง', 'Not shown')}</span></div>`
     + `<div ${plotAttrs(lang)}>${yAxisHtml(axis, lang)}<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" focusable="false">${svg}${hitsSvg(cells)}</svg>${TIP_HTML}`
     + `<div class="proj-x" style="--measured:${share}" aria-hidden="true">${[o.months[0], o.months[b], last(o.years)].map(p => { const [month, year] = periodLabel(p, lang).split(' '); return `<span><span class="x-month">${esc(month)} </span>${esc(year)}</span>`; }).join('')}</div></div>`
     + `<ul class="trend-legend">${legend.join('')}</ul></figure>`;
@@ -277,9 +277,9 @@ export function outlookTable(o, {changed = null, lang}) {
   const measured = o.history.map((v, i) => `<tr><th scope="row">${esc(periodLabel(o.months[i], lang))}</th><td data-state="${v === null ? 'no_data' : 'measured'}"${projected ? ' colspan="2"' : ''}>${v === null ? t('ไม่มีข้อมูล', 'No data') : numberText(v, lang)}</td></tr>`);
   const ahead = !projected ? [] : o.years.map((year, j) => `<tr data-state="modelled"><th scope="row">${esc(periodLabel(year, lang))}</th><td>${numberText(round3(o.value[j]), lang)}</td>`
     + `<td>${changed ? numberText(round3(changed[j]), lang) : [o.low[j], o.high[j]].map(v => numberText(round3(v), lang)).join('–')}</td></tr>`);
-  const heads = `<tr class="proj-section"><th scope="rowgroup">${projectionWord(lang)}</th><th scope="col">${changed ? t('ค่าที่แนะนำ', 'Recommended') : t('ราว', 'About')}</th><th scope="col">${changed ? t('สมมติฐานที่เปลี่ยน', 'Changed assumption') : t('ช่วง 80%', '80% band')}</th></tr>`;
-  return `<table class="trend-table proj-table"><caption>${t('เดือนธันวาคมของแต่ละปี · คน', 'December of each year · people')}${projected ? t(' · ประมาณการปัดเป็นเลขนัยสำคัญสามตัว', ' · projections rounded to three significant figures') : ''}</caption>`
-    + `<tbody>${section(t('วัดจริง', 'Measured'))}${measured.join('')}</tbody>${projected ? `<tbody>${heads}${ahead.join('')}</tbody>` : ''}</table>`;
+  const heads = `<tr class="proj-section"><th scope="rowgroup">${projectionWord(lang)}</th><th scope="col">${changed ? t('ค่าที่แนะนำ', 'Recommended') : t('ราว', 'About')}</th><th scope="col">${changed ? t('แบบที่ลองเปลี่ยน', 'Your setting') : t('ช่วงที่น่าจะเป็น', 'Likely range')}</th></tr>`;
+  return `<table class="trend-table proj-table"><caption>${t('จำนวนคน ณ ธ.ค. ของแต่ละปี', 'People in December of each year')}${projected ? t(' · ตัวเลขประมาณการปัดให้อ่านง่าย', ' · projections are rounded') : ''}</caption>`
+    + `<tbody>${section(t('ตัวเลขจริง', 'Actual'))}${measured.join('')}</tbody>${projected ? `<tbody>${heads}${ahead.join('')}</tbody>` : ''}</table>`;
 }
 
 /**
@@ -300,8 +300,8 @@ export function moversHtml({up, down}, lang, ahead = true) {
     + `<span class="mover-track" aria-hidden="true"><span class="mover-bar" style="inline-size:${(Math.abs(r.change) / max * 100).toFixed(1)}%;background-color:${color(r.change)}"></span></span>`
     + `<span class="mover-value">${r.change > 0 ? '+' : '−'}${esc(figure(Math.abs(r.change)))}</span><span class="mover-share">${esc(percentText(r.change / r.base * 100, lang))}</span></button></li>`;
   const block = (title, list, none) => `<div><h3>${title}</h3>${list.length ? `<ol class="movers">${list.map(item).join('')}</ol>` : `<p class="chart-status">${none}</p>`}</div>`;
-  return block(pick(lang, 'เพิ่มมากที่สุด', 'Largest gains'), up, ahead ? pick(lang, 'ไม่มีพื้นที่ที่คาดว่าจะเพิ่ม', 'No area is projected to gain') : pick(lang, 'ไม่มีพื้นที่ที่เพิ่ม', 'No area gained'))
-    + block(pick(lang, 'ลดมากที่สุด', 'Largest losses'), down, ahead ? pick(lang, 'ไม่มีพื้นที่ที่คาดว่าจะลด', 'No area is projected to lose') : pick(lang, 'ไม่มีพื้นที่ที่ลด', 'No area lost'));
+  return block(pick(lang, 'เพิ่มมากที่สุด', 'Largest gains'), up, ahead ? pick(lang, 'ไม่มีที่ไหนที่คาดว่าจะเพิ่ม', 'No area is projected to gain') : pick(lang, 'ไม่มีที่ไหนเพิ่ม', 'No area gained'))
+    + block(pick(lang, 'ลดมากที่สุด', 'Largest losses'), down, ahead ? pick(lang, 'ไม่มีที่ไหนที่คาดว่าจะลด', 'No area is projected to lose') : pick(lang, 'ไม่มีที่ไหนลด', 'No area lost'));
 }
 
 // ---- generations ----

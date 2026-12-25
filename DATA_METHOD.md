@@ -152,9 +152,9 @@ Starts every December from 2020 to 2024, one to five years ahead, nationwide, ea
 - A new estate, a closed institution or a change of registration after December 2025 is not in the figures. The band is a record of past misses, not a promise.
 - A projection is no evidence of spending, customers, sales or footfall.
 
-### The long test: 21 starts since 2000 / ทดสอบย้อนหลัง 20 ปี
+### The long test: 21 starts since 2000 / ลองทายอดีต 21 ครั้งตั้งแต่ปี 2543
 
-The register's files give single ages from December 1997, so the published method (M9h, three base years) can be run as if from any December since 2000 and read against what the register counted later. `scripts/build-history.py` does this for the country and the provinces: 25 starts to December 2024, 21 of them with a full five years, each scaled to the country's projection of the same start and never to actual figures. The view “ทดสอบย้อนหลัง / Back-test” of the tray shows it for the province on view: every start's projected path beside the register, the miss of each start, and all provinces together.
+The register's files give single ages from December 1997, so the published method (M9h, three base years) can be run as if from any December since 2000 and read against what the register counted later. `scripts/build-history.py` does this for the country and the provinces: 25 starts to December 2024, 21 of them with a full five years, each scaled to the country's projection of the same start and never to actual figures. The view “แม่นแค่ไหน / How accurate” of the tray shows it for the province on view: one answer (how many tries stayed within which size, the smallest of 1, 2, 3, 5, 10 and 20 % that two tries in three stayed within), every start's projected path beside the register, the miss of each start, and all provinces beside a straight line. The page calls a start a try, the median miss what usually goes wrong, and the 80 % band the likely range.
 
 | Five years ahead, provinces | Cases | This method, median (8 in 10 within) | Straight line | Figure held | Inside the page's 80 % range |
 | --- | ---: | ---: | ---: | ---: | ---: |

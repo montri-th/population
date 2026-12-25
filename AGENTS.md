@@ -21,10 +21,11 @@
   - Measured marks are solid, projected ones dashed or striped and named in words; nothing goes past December 2030.
   - Old addresses keep opening (`js/address.js`, `tests/address.test.js`).
   - District and subdistrict outlines come from the family's frames in Pharmacy until the family has shared ones of its own.
-- Since release 0.5.0 (2026-12-25, at the owner's request) the measured Decembers are repaired from the register's own open files and the tray has a fourth view, the long back-test (`DATA_METHOD.md` § What production lacks, § The long test). Rules that bind any change:
+- Since release 0.5.0 (2026-12-25, at the owner's request) the measured Decembers are repaired from the register's own open files and the tray has a fourth view, “แม่นแค่ไหน / How accurate”, the long back-test (`DATA_METHOD.md` § What production lacks, § The long test). Rules that bind any change:
   - `data/register/fill.json` fills measured figures only. A filled row never enters a base year, a parameter, a band or a tested miss, and `register_fill` refuses it. Name the Decembers it touches where they are read.
   - The part of ตำบลสามกระทาย (`GAPS` in `scripts/build-history.py`) stays a gap until Administrative Area rebuilds the published projection with it. Never read the step of December 2023 there, in อำเภอกุยบุรี or in the province as growth.
   - The long test runs the published setting on provinces and the country only. Say that it is about provinces wherever a district or a subdistrict is open, and never use it to shrink or widen a published band.
   - Show what speaks against the method with what speaks for it: the starts before 2010, the marked starts, the straight line where it did better, and how often the actual figure fell outside the page's range.
   - Marked starts stay in the pooled figures and are drawn dotted. Do not repair the register's age-0 cells.
   - The register's files stay outside Git (`.cache/dopa`). Their host is read by hand, once for each new December; never call it from the page.
+  - Write for a reader who knows no statistics, in the words people use, the answer first. A past projection is a try (ทาย), its miss is พลาด, the median is ปกติพลาดราว, the 80 % band is ช่วงที่น่าจะเป็น or น่าจะอยู่ระหว่าง, a counted figure is ตัวเลขจริง, the net of deaths and moves is เสียชีวิตและย้ายเข้า–ออก. Do not bring back คลาดกลาง, ครึ่งหนึ่งคลาดไม่เกิน, วัดจริง, สุทธิ, เลขนัยสำคัญ or ช่วง 80%; `tests/history-view.test.js` checks the view for them. Terms of the method belong in `DATA_METHOD.md`.
