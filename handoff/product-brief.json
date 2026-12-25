@@ -2,15 +2,15 @@
   "schemaVersion": "1.0.0",
   "documentType": "product-brief",
   "productId": "citymeter-population",
-  "productVersion": "0.5.0",
-  "releaseTag": "20261225-r6",
+  "productVersion": "0.5.1",
+  "releaseTag": "20261225-r7",
   "repository": "https://github.com/montri-th/population",
   "liveUrl": "https://montri-th.github.io/population/",
   "group": {
     "value": "Living"
   },
   "delivery": {
-    "cacheTag": "?v=20261225-r6",
+    "cacheTag": "?v=20261225-r7",
     "status": "release candidate",
     "routes": {
       "th": "./",
