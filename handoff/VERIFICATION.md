@@ -2,7 +2,7 @@
 
 Release candidate 0.6.0. Publication follows the owner's approval of the merge to `main`, after Administrative Area 0.16.0. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
 
-## Today's count and wider ranges candidate (0.6.0 · cache tag 20261225-r9 · 2026-12-25)
+## Today's count and wider ranges candidate (0.6.0 · cache tag 20261225-r30 · 2026-12-25)
 
 - Routes: districts of Chon Buri `?at=CBI` · Bang Lamung `?at=CBI/D/2004` · Si Racha, the last five years `?at=CBI/D/2007&t=2020` · ตำบลบางละมุง `?at=CBI/S/200401&t=2018` · ตำบลสามกระทาย, filled `?at=PKN/S/770206&t=2020` · Bang Kaeo, two changes `?at=PLG/D/9309&t=2019` · Tha Muang, compared alike `?at=KRI/D/7106&t=2020` · ตำบลท่ามะขาม, its generations `?at=KRI/S/710104&t=2020&open=generations` · how accurate, from a district `?at=CBI/D/2004&open=history` · English `&lang=en` on any of them.
 - Measured figures: all 1,001 province-Decembers (2013–2025) equal the register's files by single age and sex (`scripts/check-register.py`), and 96,474 subdistrict-Decembers equal its lines placed on today's subdistricts (`scripts/build-record.py`). Before this release ten province-Decembers and the places named in `DATA_METHOD.md` differed.
