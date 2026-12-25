@@ -1,10 +1,17 @@
 # Population review
 
-Release candidate 0.6.0. Publication follows the owner's approval of the merge to `main`, after Administrative Area 0.16.0. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
+Release 0.6.0 was published on 25 December 2026 after Administrative Area 0.16.0; 0.6.1 and 0.6.2 change no data file. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
 
 ## No link to GitHub (0.6.2 · cache tag 20261225-r32 · 2026-12-25)
 
 The page and the documents it opens have no link to GitHub (`tests/no-github-link.test.js`). No data file changes.
+
+## Release 0.6.0 on the public pages (2026-12-25)
+
+- GitHub Pages at `42ea030`: all 249 published files have the bytes of the repository.
+- citymeter.pages.dev: `release.json` population 0.6.0 · `42ea030` · `20261225-r30`; deploy run 51774470061, 300 of 300 checks of the live pages passed.
+- The owner's Chrome with the real base map: Si Racha +5.8 % to December 2030 (352,000; 345,000–358,000) on citymeter.pages.dev; Chon Buri in English on github.io (Bang Lamung +7.3 %, Si Racha +5.8 %, Thailand −2.1 %). At 393 × 740 (an iframe on the live page) the map loads and nothing scrolls sideways. Nothing untranslated, no page error.
+- Not tested: screen readers, real phones, Safari and Firefox.
 
 ## Today's count and wider ranges candidate (0.6.0 · cache tag 20261225-r30 · 2026-12-25)
 
@@ -16,7 +23,7 @@ The page and the documents it opens have no link to GitHub (`tests/no-github-lin
 - Tests: `npm test` 171 passed. The source check passed. The hub's new-demo checker passed all eleven checks with 249 of 250 published files.
 - Layout (Claude, Chromium): 29 states in both languages at 360, 393, 820, 1024, 1280, 1366 × 640, 1440, 1600 × 803 and 1920 px, dark at 360 and 1280, every fold open, 522 views. No side scroll, clipped or overlapping text, text under 12 px, control under 44 px, name tag under the legend, untranslated text or page error. The family's shells 0.8.1 and 0.8.2 (two more entries in the dataset picker) came in after this audit; the tests were run again, and the layout at 360 and 1440 px in both languages.
 - Preview in the owner's Chrome with the real base map, dark theme, 1563 px wide: Chon Buri, Si Racha in the past, Tha Muang in English; the figures and notes are those of the files, nothing untranslated, no page error.
-- Not tested: screen readers, real phones, Safari and Firefox, and the page at its public address.
+- Not tested before the release: screen readers, real phones, Safari and Firefox.
 
 ## Repair and long back-test candidate (0.5.0 · cache tag 20261225-r6 · 2026-12-25)
 
