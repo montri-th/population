@@ -1,13 +1,17 @@
 # Population review
 
-The work is a release candidate for the family menu (citymeter-shell 0.7.5): the repository and its pages become public when the owner approves the release. The target URL in the product brief is its route on the CityMETER Pages site.
+Release candidate 0.4.0. Publication follows the owner's approval of the merge to `main`. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
 
-- Thai desktop, country: `/population/`
-- English, 393 px, dark, district: `/population/en/?at=BKK/D/1001&m=population-age-60-plus`
-- Latest values and receipt: `data/latest.json`
-- Check the pinned source, shell bytes, monthly trend contract and portal file count using the commands in [README](../README.md).
+## Family frame and generations candidate (0.4.0 · cache tag 20261225-r3 · 2026-12-25)
 
-The current portal counts the root entry in its budget. Wiring the English subdirectory in the portal is part of the later coordinated publication. This candidate includes the English entry and keeps the root `?lang=en` fallback for family links.
+- Routes: country `/population/` · province `?at=KKN` · every subdistrict of a province `?at=KKN&by=S&t=2025` · district in the past `?at=KKN/D/4001&t=2015` · subdistrict `?at=KKN/S/400114` · subdistrict without a projection `?at=KKN/S/400101` · Bangkok before December 2017 `?at=BKK&t=2015` · redrawn แขวง `?at=BKK/S/103401&t=2015` · generations `?at=KKN&open=generations` · method `?at=KKN/D/4001&open=method` · table `?at=KKN&view=table` · changed assumption `?at=KKN&mig=0&births=flat` · English `?lang=en` on any of them.
+- Data: the 80 files of `data/projection`, `data/places.json` and the golden cases, and the 78 files of `data/subdistricts`, rebuilt byte for byte from the production answers.
+- Tests: `npm test` 140 passed. The source check passed: 20,120 published province and district figures reproduced by the browser's method, and 8,364 districts and subdistricts drawn, each with figures. The hub's new-demo checker passed all eleven checks with 242 of 250 published files.
+- Second calculation: plain Python written apart from the build and the page, over the raw answers (7,436 subdistricts, 96,614 Decembers). Generations of eleven areas at four Decembers and the changes since 2013, 2014, 2015, 2016, 2017 and 2020: 718 comparisons, no difference. Which places the source lacks was decided again from the figures alone, by asking whether a late subdistrict's people came out of the rest of its district: the same five redrawn แขวง, and the same three gaps (Bang Na, Bang Bon, Tha Faek).
+- Layout (Claude, Chromium): thirteen states in both languages at 360, 393, 820, 1024, 1280, 1440 and 1920 px, dark at 360 and 1280, every fold open, 182 views. No side scroll, clipped or overlapping text, text under 12 px, control under 44 px, name tag under the legend, untranslated text or page error.
+- Use: the page was worked with the keyboard alone (year slider, search, opening an area, Escape up a level); the focus goes to the panel of the area opened. The play button runs once from December 2013 to December 2030 in 12 seconds and stops. Addresses of releases 0.1 to 0.3 open the same area and measure, and `/en/` sends to `?lang=en`.
+- Left out on purpose: the comparison of two free months on the map. The page compares Decembers; the monthly chart stays.
+- Not tested: screen readers, real phones, Safari and Firefox, and the page at its public address.
 
 ## Candidate checks
 

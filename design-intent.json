@@ -1,6 +1,6 @@
 {
-  "artifact": "CityMETER Population",
-  "productVersion": "0.3.0",
+  "artifact": "CityMETER Population — a map (2D, or 3D columns) of where registered people increase or decrease, at which ages, in any December from 2013 to 2030 against December 2025, down to subdistricts; with every generation year by year and the projection step by step",
+  "productVersion": "0.4.0",
   "group": "Living",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
@@ -20,14 +20,29 @@
     "headingsEnglish": "Arvo",
     "counts": "JetBrains Mono"
   },
-  "question": "How did registered population change by age and month, and what is it likely to be by December 2030?",
-  "controls": "Map measure, view, date and projected-year controls with area selects; age-group tiles; two assumption choices with the recommended one marked; a same-value map table, a projection table and a monthly trend table.",
+  "question": "Where are registered people increasing or decreasing, at which ages, since 2013, and what are the figures likely to be by December 2030?",
+  "controls": "A switch (past · now · ahead) and a year slider with a finite play button; four age-group tiles; districts or subdistricts of a province; a tray with three views (compare areas, generations year by year, method) and a table; two assumption choices with the recommended one marked.",
   "routes": {
     "th": "./",
-    "en": "./en/"
+    "en": "./?lang=en"
   },
-  "coverage": "Thailand, provinces, districts and subdistricts, with dates bound to the pinned packs and the pinned published projection.",
-  "projection": "Local equirectangular map, display only",
-  "colorDirection": "Count is low to high. Change is negative to zero to positive, measured or projected. All 41 exact samples have identical HEX values on both themes.",
-  "projectionStyle": "Projected years stand on the confidence canvas with a solid rule at the last measured December, a dashed line and the tested band (LUT samples 3 and 40, the same on both themes). Words name every projected figure. A changed assumption has its own dash and marker and no band."
+  "coverage": "Thailand, 77 provinces, 928 districts and 7,436 subdistricts; Decembers 2013–2025 measured, 2026–2030 projected; months to November 2026 in the monthly chart.",
+  "projection": "MapLibre (Web Mercator), display only",
+  "colorDirection": "Change in percent: delta, linear and even around an exact zero (sample 20); from 20 areas up the ends are the 95th percentile and the legend says so. People in December 2025: count, by rank among the areas on view. All 41 exact samples, the same HEX on both themes.",
+  "projectionStyle": "Projected years stand on the confidence canvas after a solid rule at December 2025; lines are dashed, areas and columns striped, the tested band is confidence samples 3 and 40. Words name every projected figure. A changed assumption has its own dash and marker and no band.",
+  "updatedOn": "2026-12-25",
+  "categorical": "Generations: landometer-series-10-v8 with its shapes — Silent 9 dash, Boomer 8 ring, X 7 hexagon, Y 4 diamond, Z 3 triangle, Alpha 2 square, Beta 1 circle; the fill inside an edge of its ink.",
+  "states": "no projection shown = soft surface with a dashed edge; no data = hatch; a change inside its range = “unclear”, a light name tag; never a data colour, never 0",
+  "firstAha": {
+    "th": "อีก 5 ปี คนในทะเบียนทั้งประเทศจะเหลือราว 63.3 ล้านคน จาก 64.6 ล้านคน (−2.1%) · เพิ่มชัด 10 จังหวัด ลดชัด 59 ยังไม่ชัด 8",
+    "en": "In five years Thailand is set to have about 63.3 million registered people, from 64.6 million (−2.1%); 10 provinces gain, 59 lose, 8 are too close to call"
+  },
+  "accessibility": [
+    "a table for every map view and every chart",
+    "every direction is a word and a sign beside its figure, never colour alone",
+    "search, slider, tabs and charts work with the keyboard",
+    "the play button runs once and stops; reduced motion respected",
+    "Escape goes up a level",
+    "Thai names marked lang=th on the English page"
+  ]
 }

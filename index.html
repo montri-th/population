@@ -2,249 +2,248 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
+  <!-- Languages this page carries (citymeter-shell 0.5.1, js/shell/i18n.js): Thai is the source; ?lang=en reads it in English. -->
   <meta name="citymeter:languages" content="th en">
-  <meta name="description" content="ดูประชากรตามทะเบียนบ้านรายเดือนของประเทศไทย จังหวัด อำเภอ และตำบล พร้อมพีระมิดอายุ-เพศและประมาณการถึง ธ.ค. 2573">
+  <link rel="alternate" hreflang="th" href="https://montri-th.github.io/population/">
+  <link rel="alternate" hreflang="en" href="https://montri-th.github.io/population/?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://montri-th.github.io/population/">
+  <title>Population · CityMETER</title>
+  <meta name="description" content="คนในทะเบียนบ้านเพิ่มหรือลดที่ไหน วัยไหน และรุ่นไหน ตั้งแต่ปี 2556 และน่าจะเป็นเท่าไรภายใน ธ.ค. 2573 — แผนที่ประเทศไทยถึงระดับตำบล พร้อมภาพประชากรรายรุ่นปีต่อปีและวิธีคาดการณ์ทีละขั้น">
   <meta name="theme-color" content="#F6F7F3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#11191D" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Population · CityMETER">
+  <meta property="og:description" content="คนในทะเบียนบ้านเพิ่มหรือลดที่ไหน วัยไหน ตั้งแต่ปี 2556 และน่าจะเป็นเท่าไรภายใน ธ.ค. 2573">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://montri-th.github.io/population/">
-  <link rel="alternate" hreflang="th" href="https://montri-th.github.io/population/">
-  <link rel="alternate" hreflang="en" href="https://montri-th.github.io/population/en/">
-  <title>Population · CityMETER</title>
-  <link rel="icon" href="assets/icons/icon-portfolio-32.png">
+  <style id="launch-critical-styles">
+    html{background:#F6F7F3}html[data-theme="dark"]{background:#11191D}
+    #launch-status{position:fixed;inset:48px 0 0;z-index:30;display:grid;place-items:center;padding:20px;background:var(--surface-canvas,#F6F7F3);color:var(--text-primary,#182327);overflow:auto;font:400 14px/1.65 "Bai Jamjuree",sans-serif}
+    #launch-status[hidden]{display:none!important}
+    .launch-card{width:min(560px,100%);padding:24px;background:var(--surface-card,#FCFCFA);border:1px solid var(--border-default,#C9D0CB);border-radius:16px}
+    .launch-card h2{font-size:24px;line-height:1.4;margin:0 0 12px}.launch-card p{margin:12px 0}
+    .launch-card a{color:inherit;overflow-wrap:anywhere;text-underline-offset:3px}
+    .launch-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.launch-card button{min-height:44px;padding:8px 16px;font:inherit}
+    .launch-card details{margin-top:16px;font-size:12px}.launch-card summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+    .launch-card pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.6 "JetBrains Mono",monospace}
+    .launch-card :focus-visible{outline:3px solid var(--interaction-focus-ring,#176B82);outline-offset:3px}
+    @media(max-width:420px){#launch-status{padding:16px}.launch-card{padding:20px}.launch-card h2{font-size:21px}}
+  </style>
+  <script src="js/shell/launch.js?v=20261225-r3" data-public="https://montri-th.github.io/population/" data-name="Population" data-theme-key="citymeter-population-theme" data-reading="ประชากรในทะเบียนรายพื้นที่" data-reading-en="registered people by area" data-boundary="จังหวัด อำเภอ ตำบลและแขวง" data-boundary-en="province, district and subdistrict outlines"></script>
+  <link rel="icon" href="assets/icons/icon-portfolio-32.png" sizes="32x32">
+  <link rel="icon" href="assets/icons/icon-portfolio-16.png" sizes="16x16">
+  <link rel="icon" href="assets/icons/icon-portfolio-48.png" sizes="48x48">
+  <link rel="apple-touch-icon" href="assets/icons/icon-portfolio-180.png">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="assets/lds/build-kit/fonts.css?v=20261225-r2">
-  <link rel="stylesheet" href="assets/theme.css?v=20261225-r2">
-  <link rel="stylesheet" href="navigation.css?v=20261225-r2">
-  <link rel="stylesheet" href="trend.css?v=20261225-r2">
-  <link rel="stylesheet" href="styles.css?v=20261225-r2">
-  <script src="js/shell/launch.js?v=20261225-r2" data-public="https://montri-th.github.io/population/" data-name="Population" data-theme-key="citymeter-population-theme" data-reading="ข้อมูลประชากรในทะเบียน" data-reading-en="registered population" data-boundary="ขอบเขตจังหวัดและอำเภอ" data-boundary-en="province and district outlines"></script>
+  <link rel="stylesheet" href="assets/lds/build-kit/fonts.css?v=20261225-r3">
+  <link rel="stylesheet" href="assets/theme.css?v=20261225-r3">
+  <link rel="stylesheet" href="assets/icons/material-pictogram-300.css?v=20261225-r3">
+  <link rel="stylesheet" href="styles.css?v=20261225-r3">
+  <link rel="stylesheet" href="navigation.css?v=20261225-r3">
+  <link rel="stylesheet" href="trend.css?v=20261225-r3">
+  <!-- Every ES module carries the release cache tag (not only the entry files): a browser can never pair a new
+       entry with a module cached from the previous release. Keep in step with the ?v= tags above (tests/release.test.js). -->
   <script type="importmap">
-{
-  "imports": {
-    "./js/app.js": "./js/app.js?v=20261225-r2",
-    "./js/data.js": "./js/data.js?v=20261225-r2",
-    "./js/lang-en.js": "./js/lang-en.js?v=20261225-r2",
-    "./js/locale.js": "./js/locale.js?v=20261225-r2",
-    "./js/map.js": "./js/map.js?v=20261225-r2",
-    "./js/outlook.js": "./js/outlook.js?v=20261225-r2",
-    "./js/projection-model.js": "./js/projection-model.js?v=20261225-r2",
-    "./js/projection-view.js": "./js/projection-view.js?v=20261225-r2",
-    "./js/scales.js": "./js/scales.js?v=20261225-r2",
-    "./js/shell/area-path.js": "./js/shell/area-path.js?v=20261225-r2",
-    "./js/shell/breadcrumb.js": "./js/shell/breadcrumb.js?v=20261225-r2",
-    "./js/shell/building-join.js": "./js/shell/building-join.js?v=20261225-r2",
-    "./js/shell/building-units.js": "./js/shell/building-units.js?v=20261225-r2",
-    "./js/shell/camera.js": "./js/shell/camera.js?v=20261225-r2",
-    "./js/shell/datasets.js": "./js/shell/datasets.js?v=20261225-r2",
-    "./js/shell/geometry.js": "./js/shell/geometry.js?v=20261225-r2",
-    "./js/shell/header.js": "./js/shell/header.js?v=20261225-r2",
-    "./js/shell/i18n.js": "./js/shell/i18n.js?v=20261225-r2",
-    "./js/shell/launch.js": "./js/shell/launch.js?v=20261225-r2",
-    "./js/shell/map-style.js": "./js/shell/map-style.js?v=20261225-r2",
-    "./js/shell/maplibre-guard.js": "./js/shell/maplibre-guard.js?v=20261225-r2",
-    "./js/shell/mvt.js": "./js/shell/mvt.js?v=20261225-r2",
-    "./js/shell/navigation.js": "./js/shell/navigation.js?v=20261225-r2",
-    "./js/shell/terrain.js": "./js/shell/terrain.js?v=20261225-r2",
-    "./js/shell/title.js": "./js/shell/title.js?v=20261225-r2",
-    "./js/shell/trend.js": "./js/shell/trend.js?v=20261225-r2",
-    "./js/shell/url.js": "./js/shell/url.js?v=20261225-r2",
-    "./js/shell/vendors.js": "./js/shell/vendors.js?v=20261225-r2",
-    "./js/shell/venue-campus.js": "./js/shell/venue-campus.js?v=20261225-r2",
-    "./js/shell/venue-xray.js": "./js/shell/venue-xray.js?v=20261225-r2",
-    "./js/subdistrict-view.js": "./js/subdistrict-view.js?v=20261225-r2",
-    "./js/trend-view.js": "./js/trend-view.js?v=20261225-r2"
+  {
+    "imports": {
+        "./js/address.js": "./js/address.js?v=20261225-r3",
+        "./js/app.js": "./js/app.js?v=20261225-r3",
+        "./js/areas.js": "./js/areas.js?v=20261225-r3",
+        "./js/ask.js": "./js/ask.js?v=20261225-r3",
+        "./js/bounds.js": "./js/bounds.js?v=20261225-r3",
+        "./js/cohort-view.js": "./js/cohort-view.js?v=20261225-r3",
+        "./js/context.js": "./js/context.js?v=20261225-r3",
+        "./js/data.js": "./js/data.js?v=20261225-r3",
+        "./js/lang-en.js": "./js/lang-en.js?v=20261225-r3",
+        "./js/lang.js": "./js/lang.js?v=20261225-r3",
+        "./js/maplayers.js": "./js/maplayers.js?v=20261225-r3",
+        "./js/navigation.js": "./js/navigation.js?v=20261225-r3",
+        "./js/panel.js": "./js/panel.js?v=20261225-r3",
+        "./js/projection-model.js": "./js/projection-model.js?v=20261225-r3",
+        "./js/projection-view.js": "./js/projection-view.js?v=20261225-r3",
+        "./js/readings.js": "./js/readings.js?v=20261225-r3",
+        "./js/scales.js": "./js/scales.js?v=20261225-r3",
+        "./js/subdistrict-view.js": "./js/subdistrict-view.js?v=20261225-r3",
+        "./js/tray.js": "./js/tray.js?v=20261225-r3",
+        "./js/trend-view.js": "./js/trend-view.js?v=20261225-r3",
+        "./js/years.js": "./js/years.js?v=20261225-r3",
+        "./js/shell/area-path.js": "./js/shell/area-path.js?v=20261225-r3",
+        "./js/shell/breadcrumb.js": "./js/shell/breadcrumb.js?v=20261225-r3",
+        "./js/shell/building-join.js": "./js/shell/building-join.js?v=20261225-r3",
+        "./js/shell/building-units.js": "./js/shell/building-units.js?v=20261225-r3",
+        "./js/shell/camera.js": "./js/shell/camera.js?v=20261225-r3",
+        "./js/shell/datasets.js": "./js/shell/datasets.js?v=20261225-r3",
+        "./js/shell/geometry.js": "./js/shell/geometry.js?v=20261225-r3",
+        "./js/shell/header.js": "./js/shell/header.js?v=20261225-r3",
+        "./js/shell/i18n.js": "./js/shell/i18n.js?v=20261225-r3",
+        "./js/shell/map-style.js": "./js/shell/map-style.js?v=20261225-r3",
+        "./js/shell/maplibre-guard.js": "./js/shell/maplibre-guard.js?v=20261225-r3",
+        "./js/shell/mvt.js": "./js/shell/mvt.js?v=20261225-r3",
+        "./js/shell/navigation.js": "./js/shell/navigation.js?v=20261225-r3",
+        "./js/shell/terrain.js": "./js/shell/terrain.js?v=20261225-r3",
+        "./js/shell/title.js": "./js/shell/title.js?v=20261225-r3",
+        "./js/shell/trend.js": "./js/shell/trend.js?v=20261225-r3",
+        "./js/shell/url.js": "./js/shell/url.js?v=20261225-r3",
+        "./js/shell/vendors.js": "./js/shell/vendors.js?v=20261225-r3",
+        "./js/shell/venue-campus.js": "./js/shell/venue-campus.js?v=20261225-r3",
+        "./js/shell/venue-xray.js": "./js/shell/venue-xray.js?v=20261225-r3"
+    }
   }
-}
   </script>
-  <script type="module" data-entry src="js/app.js?v=20261225-r2"></script>
+  <script type="module" src="js/app.js?v=20261225-r3"></script>
+  <script type="module" src="js/navigation.js?v=20261225-r3"></script>
 </head>
 <body>
-  <a class="population-skip" href="#main">ข้ามไปยังข้อมูล</a>
-  <header class="topbar">
-    <a class="brand" href="https://landometer.com/v3/citymeter">
-      <img src="assets/icons/icon-portfolio-32.png" width="24" height="24" alt="">
-      <span>CityMETER</span>
-    </a>
-    <span class="header-separator" aria-hidden="true">/</span>
-    <span class="product-name">Population</span>
-    <div class="page-utilities">
-      <a href="en/" id="language" hreflang="en" lang="en" aria-label="English">EN</a>
-      <button id="theme" type="button" aria-pressed="false" aria-label="สลับธีม"><span aria-hidden="true">◐</span></button>
-    </div>
-  </header>
+<a class="skip" href="#panel">ข้ามไปแผงข้อมูล</a>
 
-  <section id="launch-status" role="status" aria-live="polite" aria-busy="true" aria-labelledby="launch-title">
+<header class="topbar">
+  <a class="brand" href="https://landometer.com/v3/citymeter" aria-label="CityMETER production">
+    <img src="assets/icons/icon-portfolio-32.png" alt="" width="24" height="24"><span>CityMETER</span>
+  </a>
+  <span class="brand-divider" aria-hidden="true">/</span>
+  <span class="product-name">Population</span>
+  <div class="top-actions">
+    <a class="text-link" href="PRODUCT_STATEMENT.md" target="_blank" rel="noopener">Product statement</a>
+    <label class="theme-control"><span class="theme-visible-label">ธีม</span>
+      <select id="theme" aria-label="รูปแบบหน้าจอและแผนที่">
+        <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select>
+    </label>
+    <a class="lang-link" href="?lang=en" hreflang="en" lang="en" translate="no" title="Read in English">EN</a>
+  </div>
+</header>
+
+<section id="launch-status" role="status" aria-live="polite" aria-busy="true" aria-labelledby="launch-title">
+  <div class="launch-card">
+    <p class="eyebrow">CITYMETER POPULATION</p>
     <h2 id="launch-title">กำลังโหลดข้อมูล</h2>
-    <p id="launch-message">กำลังอ่านข้อมูลประชากรในทะเบียน</p>
-    <a id="launch-public" href="https://montri-th.github.io/population/">https://montri-th.github.io/population/</a>
-    <button id="launch-retry" type="button" hidden>ลองโหลดใหม่</button>
+    <p id="launch-message">กำลังอ่านประชากรในทะเบียนรายจังหวัด อำเภอ ตำบลและแขวง</p>
+    <p><a id="launch-public" href="https://montri-th.github.io/population/">https://montri-th.github.io/population/</a></p>
+    <div class="launch-actions"><button id="launch-retry" type="button" hidden>ลองโหลดใหม่</button><a href="https://github.com/montri-th/population" target="_blank" rel="noopener">ดูที่มาใน GitHub</a></div>
     <details id="launch-debug" hidden><summary>รายละเอียดเพื่อแจ้งปัญหา</summary><pre id="launch-diagnostics"></pre></details>
+    <noscript><p>หน้านี้ต้องใช้ JavaScript เพื่ออ่านข้อมูลและแสดงแผนที่ กรุณาเปิด JavaScript แล้วลองใหม่ หรือเปิดลิงก์เว็บสาธารณะด้านบน</p></noscript>
+  </div>
+</section>
+
+<main class="workspace">
+  <div class="map-column">
+    <section class="map-panel" aria-label="แผนที่ประชากรในทะเบียนรายจังหวัด อำเภอ และตำบล">
+      <div id="map"></div>
+      <div id="map-failure" class="map-failure" hidden></div>
+      <div id="map-tip" class="map-tip" role="tooltip" hidden></div>
+      <div class="map-toolbar" role="group" aria-label="เครื่องมือแผนที่">
+        <button id="fit-map" type="button">ดูทั้งหมด</button>
+        <button id="country-map" type="button">ทั้งประเทศ</button>
+        <button id="toggle-3d" type="button" aria-pressed="false">3D</button>
+        <button id="open-help" type="button" aria-haspopup="dialog" aria-controls="usage-help">วิธีใช้</button>
+        <button id="mobile-panel" type="button" aria-expanded="false" aria-controls="panel">ข้อมูล</button>
+      </div>
+      <!-- Phone dock: the finding of the view and the legend as one compact card; on wider screens it adds no box. -->
+      <div class="map-dock" id="map-dock">
+        <section id="map-aha" class="map-aha" aria-label="ข้อค้นพบของมุมมองนี้" hidden></section>
+        <div class="map-legend" id="map-legend" aria-label="คำอธิบายแผนที่">
+          <div class="legend-block" id="legend-areas">
+            <!-- When: the switch jumps five years back, to the last measured December or five years ahead; the slider takes any
+                 December between. Both drive the map, its chips, the finding, the panel, the tray and the table. -->
+            <div class="metric-switch" role="radiogroup" aria-label="ช่วงเวลาที่แผนที่บอก">
+              <button type="button" role="radio" data-span="past" aria-checked="false" tabindex="-1">ที่ผ่านมา</button><button type="button" role="radio" data-span="now" aria-checked="false" tabindex="-1">ตอนนี้</button><button type="button" role="radio" data-span="ahead" aria-checked="true">ข้างหน้า</button>
+            </div>
+            <div id="by-switch" class="by-switch" role="group" aria-label="ระดับพื้นที่บนแผนที่" hidden><button type="button" data-action="by" data-id="district" aria-pressed="true">อำเภอ</button><button type="button" data-action="by" data-id="subdistrict" aria-pressed="false">ตำบล</button></div>
+            <span class="legend-title" id="legend-title"></span>
+            <span class="legend-steps" id="legend-body"></span>
+            <div class="year-control" data-span="ahead"><button type="button" class="play" data-action="play" aria-pressed="false" aria-label="เล่นทีละปี จาก 2556 ถึง 2573"><i aria-hidden="true"></i></button><label><span class="sr-only">ปี</span><input type="range" min="2013" max="2030" step="1" value="2030"></label><output class="data-number"></output></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- The family's tray under the map: compare the areas, the generations year by year, the method step by step. -->
+    <section id="insights" class="insights is-collapsed" aria-label="ภาพประกอบของพื้นที่ที่เปิดอยู่">
+      <div class="insight-heading">
+        <div class="tabs" id="tray-tabs" role="tablist" aria-label="ภาพประกอบใต้แผนที่"><button role="tab" type="button" id="tab-areas" aria-selected="false" aria-controls="insight-content" data-action="tray" data-id="areas">เทียบพื้นที่</button><button role="tab" type="button" id="tab-generations" aria-selected="false" tabindex="-1" aria-controls="insight-content" data-action="tray" data-id="generations">รายรุ่น ปีต่อปี</button><button role="tab" type="button" id="tab-method" aria-selected="false" tabindex="-1" aria-controls="insight-content" data-action="tray" data-id="method">วิธีคาดการณ์</button></div>
+        <span id="chart-scope" class="hint"></span>
+        <div class="year-control" id="tray-year" data-span="ahead" hidden><button type="button" class="play" data-action="play" aria-pressed="false" aria-label="เล่นทีละปี จาก 2556 ถึง 2573"><i aria-hidden="true"></i></button><label><span class="sr-only">ปีของภาพ</span><input type="range" min="2013" max="2030" step="1" value="2030"></label><output class="data-number"></output></div>
+        <button id="toggle-insights" type="button" aria-expanded="false" aria-controls="insight-content">เปิดกราฟ</button>
+        <button id="open-table" type="button" aria-expanded="false" aria-controls="results">ตาราง</button>
+      </div>
+      <div id="insight-content" hidden>
+        <div id="chart" class="chart" role="tabpanel" aria-labelledby="tab-areas" tabindex="-1"></div>
+      </div>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="results-title" hidden>
+      <div class="results-heading">
+        <h2 id="results-title">รายชื่อ</h2>
+        <button id="toggle-table" type="button" aria-expanded="true" aria-controls="table-wrap">ปิดตาราง</button>
+      </div>
+      <div id="table-wrap">
+        <p class="hint" id="table-hint"></p>
+        <div class="table-scroll">
+          <table><thead><tr id="results-head"></tr></thead><tbody id="result-rows"></tbody></table>
+        </div>
+        <div class="pagination"><button id="prev-page" type="button">ก่อนหน้า</button><span id="page-label" class="data-number"></span><button id="next-page" type="button">ถัดไป</button></div>
+      </div>
+    </section>
+  </div>
+
+  <aside id="panel" class="panel" aria-labelledby="dataset-title" data-mode="overview">
+    <div class="sheet-bar" id="sheet-bar">
+      <button id="sheet-back" type="button" class="btn quiet back sheet-back" hidden>กลับ</button>
+      <button id="sheet-grip" type="button" class="sheet-grip" aria-expanded="false" aria-controls="panel-view" title="ขยายแผ่นข้อมูล"><span class="sr-only">ขยายแผ่นข้อมูล</span></button>
+      <button id="close-mobile-panel" type="button" class="mobile-close"><span class="sr-only">กลับไปแผนที่</span></button>
+    </div>
+    <div class="panel-top">
+      <nav id="crumbs" class="crumbs-nav" aria-label="เส้นทางพื้นที่: ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง"></nav>
+      <p class="sheet-links"><button id="open-help-sheet" type="button" class="link-button" aria-haspopup="dialog" aria-controls="usage-help">วิธีใช้</button><a class="text-link" href="PRODUCT_STATEMENT.md" target="_blank" rel="noopener">Product statement</a></p>
+      <div class="dataset-heading">
+        <p class="eyebrow">CITYMETER · LIVING</p>
+        <h1 id="dataset-title" tabindex="-1">Population</h1>
+        <p class="intro">คนในทะเบียนบ้านเพิ่มหรือลดที่ไหน วัยไหน ตั้งแต่ปี 2556 และน่าจะเป็นเท่าไรภายใน ธ.ค. 2573</p>
+      </div>
+      <form id="filters" class="filters" autocomplete="off" role="search">
+        <label class="search-field">
+          <span class="sr-only">ค้นหาจังหวัด อำเภอ เขต ตำบล หรือแขวง</span>
+          <input type="search" id="search" placeholder="ค้นหาจังหวัด อำเภอ หรือตำบล" autocomplete="off" aria-controls="search-results" aria-expanded="false">
+        </label>
+        <ul id="search-results" class="search-results" role="listbox" aria-label="ผลค้นหา" hidden></ul>
+        <label class="measure-field">ช่วงอายุบนแผนที่
+          <select id="measure"></select>
+        </label>
+      </form>
+    </div>
+    <div id="panel-view" class="panel-view" tabindex="-1"></div>
+  </aside>
+</main>
+
+<dialog id="usage-help" class="usage-dialog" aria-labelledby="usage-help-title" aria-describedby="usage-help-intro">
+  <div class="help-heading">
+    <div><p class="eyebrow">CITYMETER POPULATION</p><h2 id="usage-help-title">วิธีใช้</h2></div>
+    <button id="close-help" type="button">ปิดวิธีใช้</button>
+  </div>
+  <p id="usage-help-intro" class="help-intro">เริ่มจากสองคำถาม: คนกลุ่มไหน และปีไหน แล้วกดพื้นที่บนแผนที่เพื่อไล่จากประเทศถึงตำบล ทุกตัวเลขบนหน้าเปลี่ยนตามสองคำตอบนี้</p>
+  <ol class="help-steps">
+    <li><strong>เลือกปี</strong><p>ปุ่ม “ที่ผ่านมา · ตอนนี้ · ข้างหน้า” อยู่มุมซ้ายล่างของแผนที่ เลื่อนแถบใต้ปุ่มเพื่อเลือกเดือนธันวาคมของปีใดก็ได้ตั้งแต่ 2556 ถึง 2573 หรือกดเล่นเพื่อดูทีละปี</p></li>
+    <li><strong>เลือกช่วงอายุ</strong><p>กดการ์ดทุกวัย เด็ก วัยทำงาน หรือ 60 ปีขึ้นไป แผนที่ อันดับ และกราฟเปลี่ยนตามทั้งหน้า</p></li>
+    <li><strong>อ่านสี</strong><p>เขียว = เพิ่ม ส้ม = ลด ยิ่งเข้มยิ่งเปลี่ยนมาก · “ตอนนี้” ใช้สีเข้ม = คนมาก · ป้ายชื่อสีอ่อน = เปลี่ยนน้อยกว่าความคลาดเคลื่อน จึงยังบอกไม่ได้ว่าเพิ่มหรือลด · พื้นเทาขอบเส้นประ = ไม่แสดงประมาณการ</p></li>
+    <li><strong>เจาะลงพื้นที่</strong><p>ประเทศไทย › จังหวัด › อำเภอ/เขต › ตำบล/แขวง · ในหน้าจังหวัดสลับดูทุกตำบลพร้อมกันได้ · ปุ่ม 3D ยกพื้นที่เป็นแท่ง สูงตามจำนวนคน</p></li>
+    <li><strong>รายรุ่น ปีต่อปี</strong><p>ถาดใต้แผนที่แสดงคนทุกอายุเป็นภาพเดียว แต่ละสีคือคนรุ่นเดียวกัน เลื่อนปีแล้วจะเห็นทั้งภาพขยับไปทางขวาปีละหนึ่งช่อง พร้อมเส้นของแต่ละรุ่นตั้งแต่ 2556 ถึง 2573</p></li>
+    <li><strong>วิธีคาดการณ์</strong><p>เปิดดูทีละขั้นด้วยตัวเลขของพื้นที่ที่เปิดอยู่ และดูว่าเมื่อลองทายอดีตแล้วคลาดเท่าไร</p></li>
+  </ol>
+  <section id="help-method" class="help-method">
+    <h3>วิธีนับ</h3>
+    <p>นับคนที่มีชื่อและอายุในทะเบียนบ้านตามพื้นที่ทะเบียน ณ เดือนธันวาคมของแต่ละปี (ทะเบียนราษฎร ผ่าน CityMETER production) ไม่ใช่คนที่อาศัยอยู่จริง ไม่รวมแรงงานหรือนักศึกษาที่ไม่ได้ย้ายทะเบียน และไม่ใช่จำนวนลูกค้า</p>
+    <p>ค่าวัดจริงมีถึง ธ.ค. 2568 สำหรับการเทียบปีต่อปี และมีรายเดือนถึง พ.ย. 2569 ในกราฟรายเดือน เดือนที่ต้นทางไม่มีข้อมูลแสดงว่า “ไม่มีข้อมูล” ไม่แสดงเป็นศูนย์</p>
+    <p>ประมาณการ ธ.ค. 2569–2573 ติดตามคนทีละปีเกิด แยกชายหญิง: อัตราที่คนอายุหนึ่งกลายเป็นคนอายุถัดไปมาจาก 3 ปีล่าสุด (ตำบลใช้ 5 ปี) เด็กเกิดใหม่มาจากจำนวนหญิงอายุ 15–49 ปีและอัตราเกิดที่ลดต่อแต่ช้าลงทุกปี แล้วปรับให้ตำบลรวมกันเท่ากับอำเภอ อำเภอเท่ากับจังหวัด และจังหวัดเท่ากับประเทศ</p>
+    <p>ช่วงที่ค่าจริงน่าจะอยู่ มาจากการใช้วิธีเดียวกันทายอดีตแล้วเทียบค่าจริง ค่าจริงตกในช่วงนี้ราว 8 ใน 10 ครั้ง · ไม่แสดงประมาณการของ 353 ตำบลที่ทะเบียนเปลี่ยนเกิน 3% ในปีเดียว ของช่วงอายุในตำบลที่มีคนไม่ถึง 1,000 คน และของรุ่นที่ทดสอบแล้วคลาดเกินเกณฑ์</p>
+    <p>รุ่น (generation) แบ่งตามปีเกิด: Silent และก่อนหน้า ถึง 2488 · Baby Boomer 2489–2507 · Gen X 2508–2523 · Gen Y 2524–2539 · Gen Z 2540–2555 · Gen Alpha 2556–2567 · Gen Beta ตั้งแต่ 2568 ปีเกิดคิดจากปีลบอายุ จึงคลาดได้ 1 ปี และแต่ละแหล่งแบ่งปีไม่เท่ากัน</p>
+    <p>ก่อน ธ.ค. 2560 ต้นทางไม่มีข้อมูลของเขตบางนาและเขตบางบอน (191,454 คน ณ เดือนนั้น) การเทียบกรุงเทพมหานครและประเทศไทยกับปีก่อนหน้านั้นจึงนับเฉพาะพื้นที่ที่มีข้อมูลทั้งสองปี · แขวงที่ถูกแบ่งใหม่ปลายปี 2560 ไม่แสดงตัวเลขก่อนหน้านั้น เพราะนับคนละขอบเขต</p>
+    <p>ขอบพื้นที่เป็นขอบของ CityMETER สำหรับนำทางและอ่านข้อมูล ไม่ใช่ขอบตามกฎหมาย · ข้อมูลบอกว่าเพิ่มหรือลด ไม่ได้บอกสาเหตุ</p>
   </section>
-  <main id="main" class="page" tabindex="-1">
-    <div class="intro">
-      <div>
-        <p class="intro-title">ประชากรในทะเบียน</p>
-        <h1 id="dataset-title">Population</h1>
-      </div>
-      <p class="definition">นับตามที่อยู่ในทะเบียนบ้าน ไม่ใช่คนที่อาศัยอยู่จริง</p>
-    </div>
+  <p class="help-keyboard"><strong>คีย์บอร์ด:</strong> Tab ไปยังปุ่ม · ลูกศรซ้ายขวาเลื่อนปีและอ่านค่าบนกราฟ · ในช่องค้นหา ลูกศรลงเลือกผล Enter เปิด · Escape ขึ้นหนึ่งระดับหรือปิด</p>
+  <p class="help-links"><a href="https://montri-th.github.io/population/" id="help-public-site">เว็บ Population</a> · <a href="https://github.com/montri-th/population" target="_blank" rel="noopener">ที่มาใน GitHub</a> · <a href="DATA_METHOD.md" target="_blank" rel="noopener">วิธีจัดทำข้อมูล</a></p>
+</dialog>
 
-    <div class="filters" role="group" aria-label="ตัวกรองประชากร">
-      <label><span>ตัวชี้วัด</span><select id="measure"></select></label>
-      <label><span>ดูบนแผนที่</span><select id="mode">
-        <option value="count">จำนวนเดือนล่าสุด</option>
-        <option value="change">ผลต่างระหว่างเดือน</option>
-        <option value="projected">จำนวนที่คาดในอนาคต</option>
-        <option value="projected-change">ผลต่างที่คาดจาก ธ.ค. 2568</option>
-      </select></label>
-      <label><span>จังหวัด</span><select id="province"></select></label>
-      <label id="district-label" hidden><span>เขต / อำเภอ</span><select id="district"></select></label>
-      <div id="months" hidden>
-        <label><span>เดือนต้น</span><select id="from"></select></label>
-        <label><span>เดือนปลาย</span><select id="to"></select></label>
-      </div>
-      <label id="year-label" hidden><span>ปีที่ประมาณการ</span><select id="year"></select></label>
-    </div>
-
-    <div class="dashboard">
-      <section class="card map-card" aria-labelledby="map-heading">
-        <header class="card-header">
-          <div><h2 id="map-heading">แผนที่รายจังหวัด</h2><p id="map-caption"><span id="map-period"></span> <span id="map-tag" class="proj-tag" hidden>ประมาณการ</span></p></div>
-          <button id="up" type="button" hidden>ดูทั้งประเทศ</button>
-        </header>
-        <div class="map-frame">
-          <svg id="map" role="img" aria-labelledby="map-heading" aria-describedby="map-instruction"></svg>
-          <output id="map-hover" aria-hidden="true"></output>
-          <p id="map-status" role="status"></p>
-          <p id="map-failure" hidden>เปิดขอบเขตแผนที่ไม่ได้ ดูค่าได้จากตารางแผนที่</p>
-        </div>
-        <button id="retry-map" type="button" hidden>ลองโหลดแผนที่อีกครั้ง</button>
-        <p id="map-instruction">เลือกพื้นที่จากแผนที่ ตัวเลือกด้านบน หรือตารางแผนที่</p>
-        <div id="map-legend" class="map-legend" hidden>
-          <p id="legend-unit"></p>
-          <div id="ramp" aria-hidden="true"></div>
-          <div class="ramp-labels"><span id="ramp-label-start"></span><span id="ramp-label-mid"></span><span id="ramp-label-end"></span></div>
-          <ul id="state-legend"></ul>
-        </div>
-        <details id="map-table" hidden>
-          <summary>ดูตารางแผนที่</summary>
-          <table>
-            <caption id="map-table-caption"></caption>
-            <thead><tr id="map-table-head"></tr></thead>
-            <tbody id="map-rows"></tbody>
-          </table>
-        </details>
-      </section>
-
-      <section class="card area-card" aria-labelledby="area-name">
-        <header class="card-header area-header">
-          <div>
-            <div class="area-level"><p id="where"></p><button id="subdistrict-up" class="link" type="button" hidden>กลับไปอำเภอ</button></div>
-            <h2 id="area-name" tabindex="-1">ประเทศไทย</h2>
-          </div>
-          <div class="measured-now">
-            <p class="headline"><strong id="headline-value"></strong> <span id="headline-unit"></span></p>
-            <p class="metric-label"><span id="headline-measure"></span> <span id="headline-period"></span></p>
-            <p id="headline-state"></p>
-          </div>
-        </header>
-
-        <section class="outlook" aria-labelledby="outlook-heading">
-          <div class="outlook-head"><h3 id="outlook-heading">มองไปถึงปี 2573</h3><span id="outlook-tag" class="proj-tag">ประมาณการ</span></div>
-          <p id="outlook-status" role="status"></p>
-          <button id="retry-outlook" type="button" hidden>ลองโหลดประมาณการอีกครั้ง</button>
-          <div id="outlook-view" hidden>
-            <p id="outlook-finding" class="outlook-finding"></p>
-            <div id="outlook-warning" class="outlook-notes"></div>
-            <div id="outlook-tiles" class="outlook-tiles" role="group" aria-label="เลือกช่วงอายุในกราฟ"></div>
-            <div id="outlook-chart"></div>
-            <div id="outlook-notes" class="outlook-notes"></div>
-            <div id="assume" class="assume" role="group" aria-labelledby="assume-heading">
-              <h4 id="assume-heading">ลองเปลี่ยนสมมติฐาน</h4>
-              <div class="assume-choices">
-              <fieldset id="assume-mig">
-                <legend>การย้ายเข้า–ออกสุทธิ</legend>
-                <label><input type="radio" name="mig" value="none"><span>ไม่มีเลย</span></label>
-                <label><input type="radio" name="mig" value="now"><span><b>เท่าช่วงที่ผ่านมา</b><small>ค่าที่แนะนำ</small></span></label>
-                <label><input type="radio" name="mig" value="more"><span>1.5 เท่า</span></label>
-              </fieldset>
-              <fieldset id="assume-births">
-                <legend>อัตราเกิด</legend>
-                <label><input type="radio" name="births" value="trend"><span><b>ตามแนวโน้มเดิม แต่ช้าลงทุกปี</b><small>ค่าที่แนะนำ</small></span></label>
-                <label><input type="radio" name="births" value="flat"><span>คงที่เท่าตอนนี้</span></label>
-              </fieldset>
-              </div>
-              <div id="assume-result" role="status"></div>
-              <button id="assume-reset" type="button" hidden>กลับไปใช้ค่าที่แนะนำ</button>
-            </div>
-            <div id="outlook-more" class="outlook-notes"></div>
-            <details id="outlook-table"><summary>ดูประมาณการเป็นตาราง</summary><div id="outlook-rows"></div></details>
-            <p id="outlook-source" class="trend-source"><span></span> · <a href="DATA_METHOD.md">วิธีประมาณการ</a></p>
-          </div>
-        </section>
-        <button id="subdistrict-jump" type="button" hidden>ไปยังตารางตำบล</button>
-
-        <section class="series" aria-labelledby="trend-heading">
-          <h3 id="trend-heading">แนวโน้มรายเดือน</h3>
-          <p id="subdistrict-measure-note" class="chart-basis" hidden>ระดับตำบลมีกราฟรายเดือนเฉพาะคนในทะเบียนทั้งหมด</p>
-          <div id="chart-body"></div>
-        </section>
-        <p id="source-line" class="trend-source"><span></span> · <a href="DATA_METHOD.md">วิธีนับ</a></p>
-
-        <section class="series" aria-labelledby="pyramid-heading">
-          <h3 id="pyramid-heading">พีระมิดอายุ-เพศ</h3>
-          <p id="phase-status" role="status"></p>
-          <button id="retry-phase" type="button" hidden>ลองโหลดข้อมูลพื้นที่อีกครั้ง</button>
-          <div id="pyramid-view" hidden>
-            <div class="pyramid-controls">
-              <label><span>รอบที่แสดง</span><select id="pyramid-period"></select></label>
-              <label><span>รอบเปรียบเทียบ</span><select id="pyramid-compare"></select></label>
-            </div>
-            <div id="pyramid-chart"></div>
-            <div class="pyramid-notes" id="pyramid-notes"></div>
-            <details id="pyramid-table-details">
-              <summary>ดูเป็นตาราง</summary>
-              <div id="pyramid-table"></div>
-            </details>
-          </div>
-        </section>
-
-        <section id="cohort-section" class="series" aria-labelledby="cohort-heading" hidden>
-          <h3 id="cohort-heading"></h3>
-          <p id="cohort-finding"></p>
-          <div id="cohort-bars"></div>
-          <p id="cohort-note" class="chart-basis"></p>
-        </section>
-
-        <section id="subdistrict-section" class="series" aria-labelledby="subdistrict-heading" hidden>
-          <h3 id="subdistrict-heading" tabindex="-1">ตำบลในอำเภอนี้</h3>
-          <table class="phase-table subdistrict-table">
-            <caption id="subdistrict-caption"></caption>
-            <thead><tr id="subdistrict-head"></tr></thead>
-            <tbody id="subdistrict-rows"></tbody>
-          </table>
-          <p id="subdistrict-note" class="chart-basis"></p>
-        </section>
-      </section>
-
-      <section class="card movers-card" aria-labelledby="movers-heading">
-        <header class="card-header">
-          <div><h2 id="movers-heading">ที่ไหนคนเพิ่มและลดมากที่สุด</h2><p id="movers-scope"></p></div>
-          <span class="proj-tag">ประมาณการ</span>
-        </header>
-        <p id="movers-status" role="status"></p>
-        <div id="movers" class="movers-grid"></div>
-        <p id="movers-note" class="chart-basis"></p>
-        <p id="movers-source" class="trend-source"></p>
-      </section>
-    </div>
-  </main>
-
-  <footer><a href="PRODUCT_STATEMENT.md">เกี่ยวกับเดโม</a><a id="help-public-site" href="https://montri-th.github.io/population/">เว็บ Population</a></footer>
-  <noscript>เปิด JavaScript เพื่อใช้แผนที่และกราฟประชากร</noscript>
+<div id="announcement" role="status" class="sr-only"></div>
 </body>
 </html>

@@ -2,30 +2,73 @@
   "schemaVersion": "1.0.0",
   "documentType": "product-brief",
   "productId": "citymeter-population",
-  "productVersion": "0.3.0",
-  "releaseTag": "20261225-r2",
+  "productVersion": "0.4.0",
+  "releaseTag": "20261225-r3",
   "repository": "https://github.com/montri-th/population",
   "liveUrl": "https://montri-th.github.io/population/",
   "group": {
     "value": "Living"
   },
   "delivery": {
-    "cacheTag": "?v=20261225-r2",
-    "status": "public release candidate",
+    "cacheTag": "?v=20261225-r3",
+    "status": "release candidate",
     "routes": {
       "th": "./",
-      "en": "./en/"
+      "en": "./?lang=en",
+      "oldEnglish": "./en/ (sends to ./?lang=en)"
     }
   },
   "question": {
-    "th": "คนในทะเบียนเปลี่ยนไปอย่างไรรายเดือนในประเทศ จังหวัด อำเภอ และตำบล แยกตามช่วงวัย และจะเป็นเท่าไรในปี 2573",
-    "en": "How did the registered population change month by month for the country, provinces, districts and subdistricts, by age, and what is it likely to be by 2030?"
+    "th": "คนในทะเบียนบ้านเพิ่มหรือลดที่ไหน วัยไหน ตั้งแต่ปี 2556 และน่าจะเป็นเท่าไรภายใน ธ.ค. 2573",
+    "en": "Where are registered people increasing or decreasing, at which ages, since 2013, and what are the figures likely to be by December 2030?"
   },
   "projection": {
     "state": "modelled",
     "to": "2030-12",
     "assumption_set_id": "population-m9h-sub-w5-districtbirths-phi0.9-k1.0-base2025-12-band80",
     "gate": "G-T5-S (applied)",
-    "notShown": 353
+    "notShown": 353,
+    "method": "M9h",
+    "base": "2025-12",
+    "generations": {
+      "scheme_id": "lds-report-r2",
+      "gate": "proposal of this build: median miss within 3 % five years ahead, 8 % for Silent and Beta",
+      "notShown": "by class, data/projection/TH.json generations.shown"
+    }
+  },
+  "updatedOn": "2026-12-25",
+  "familyUrl": "https://citymeter.pages.dev/population/",
+  "levels": [
+    "country",
+    "province",
+    "district",
+    "subdistrict"
+  ],
+  "measures": [
+    "tot",
+    "g0_14",
+    "g15_59",
+    "g60"
+  ],
+  "provenance": {
+    "source": "CityMETER production · population (civil registration)",
+    "read": "2026-12-13 (packs of Administrative Area) and 2026-12-17 (subdistrict detail)",
+    "time": "December 2013–2025 measured; monthly to November 2026",
+    "boundary": "CityMETER production base: 77 provinces, 928 districts, 7,436 subdistricts"
+  },
+  "states": {
+    "withheld": "353 subdistricts whose register moved 3 % or more in one base year: no projection",
+    "small": "17 subdistricts under 1,000 people: the total only",
+    "unclear": "December 2025 lies inside the 80 % range: no direction is named",
+    "missing": "Bang Na and Bang Bon before December 2017 and one subdistrict of Uttaradit before December 2015 are not in the source; earlier years are compared without them",
+    "redrawn": "five แขวง of Bangkok show nothing before December 2017"
+  },
+  "nonMapReading": "the table and the comparison list under the map: the same areas, order and figures; a table behind every chart",
+  "languages": [
+    "th",
+    "en"
+  ],
+  "discovery": {
+    "robots": "noindex, nofollow"
   }
 }

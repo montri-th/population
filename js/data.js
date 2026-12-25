@@ -1,11 +1,13 @@
-import {compactSeries, contextFile, MEASURES, packMeasure} from './trend-view.js';
+import {contextFile} from './trend-view.js';
 
-const packages = new Map(), national = new Map(), mapFiles = new Map();
+const packages = new Map(), mapFiles = new Map();
 const pyramidIndexes = new Map(), provinceFiles = new Map();
 const projections = new Map(), projectionFiles = new Map();
 
+/** Right after a release a large file can take tens of seconds to arrive, so each may take 90 s (citymeter-shell 0.7.1). */
+const DATA_WAIT_MS = 90000;
 async function response(path, cache = 'default') {
-  const result = await fetch(path, {cache, signal: AbortSignal.timeout(30000)});
+  const result = await fetch(path, {cache, signal: AbortSignal.timeout(DATA_WAIT_MS)});
   if (!result.ok) throw new Error(`${path}: HTTP ${result.status}`);
   return result;
 }
@@ -83,37 +85,28 @@ export const projectionFile = (code, index, version) => cached(projectionFiles, 
     throw new Error(`${code}: invalid projection file`);
   }
   return doc;
-}, 4);
+}, 6);
 
 export const detailPack = (code, latest) => cached(packages, code, () => verifiedPack(code, latest), 4);
 
-function provinceSeries(code, latest) {
-  return cached(national, code, async () => {
-    const pack = await (packages.get(code) || verifiedPack(code, latest));
-    return Object.fromEntries(MEASURES.map(([id]) => [id, compactSeries(packMeasure(pack, id), code)]));
-  });
-}
+/** The country and the provinces every December: the first map, the finding and the generations. */
+export const yearsData = version => cached(projections, 'years', async () => {
+  const doc = await (await response(`data/projection/years.json?${version}`, 'no-cache')).json();
+  if (doc?.schema !== 'citymeter-population-years/1' || !doc.country?.ages || !doc.provinces) throw new Error('Invalid yearly figures');
+  return doc;
+});
 
-export async function provincialSeries(codes, latest, onProgress) {
-  let next = 0, done = 0;
-  const series = {};
-  await Promise.all(Array.from({length: Math.min(8, codes.length)}, async () => {
-    while (next < codes.length) {
-      const code = codes[next++];
-      try { series[code] = await provinceSeries(code, latest); }
-      catch { series[code] = null; }
-      onProgress(++done, codes.length);
-    }
-  }));
-  return series;
-}
+/** Every district and subdistrict in three Decembers: read when the reader searches or asks for the nationwide lists. */
+export const placesData = version => cached(projections, 'places', async () => {
+  const doc = await (await response(`data/places.json?${version}`, 'no-cache')).json();
+  if (doc?.schema !== 'citymeter-population-places/1' || !doc.districts || !doc.subdistricts) throw new Error('Invalid list of places');
+  return doc;
+});
 
-export function mapFeatures(code) {
-  return cached(mapFiles, code, async () => {
-    const collection = code === 'TH'
-      ? await json('../administrativearea/data/provinces.geojson')
-      : (await json(`../hospital/data/frames/${code}.json`)).areas;
-    return collection.features.map(({geometry, properties}) =>
-      ({geometry, id: code === 'TH' ? properties.id : `${code}/D/${properties.id}`}));
-  }, 4);
-}
+/** Outlines for the map: the family's provinces, and the districts and subdistricts of one province. */
+export const provinceOutlines = () => json('../administrativearea/data/provinces.geojson');
+export const frameOf = code => cached(mapFiles, code, async () => {
+  const doc = await json(`../pharmacy/data/frames/${code}.json`);
+  if (!Array.isArray(doc?.areas?.features) || !Array.isArray(doc?.districts?.features)) throw new Error(`${code}: invalid outlines`);
+  return {areas: doc.areas, districts: doc.districts};
+}, 6);

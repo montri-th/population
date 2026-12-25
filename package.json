@@ -1,10 +1,11 @@
 {
   "name": "citymeter-population",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "python3 scripts/build-pages.py --check && node --test",
     "check:source": "node scripts/check-population.mjs"
-  }
+  },
+  "description": "CityMETER · Population — registered people of Thailand, its provinces, districts and subdistricts by age and generation every December from 2013 to 2025, and a tested projection to December 2030; one year and one age group drive a full map, a panel and a tray; Thai and English"
 }

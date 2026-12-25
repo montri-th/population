@@ -2,6 +2,8 @@
  * Population · what the page says about the coming five years: the first finding, the four groups, the chart, how sure it
  * is, a changed assumption and the areas that gain and lose most. Text and marks only; js/app.js loads the files.
  *
+ * js/panel.js puts these pieces in the panel.
+ *
  *   provinces, districts and the country   the published files of Administrative Area (citymeter-projection/1), as they are
  *   subdistricts                           data/projection/<PROVINCE>.json, with the band of the class each one belongs to
  *
@@ -12,6 +14,7 @@
 import {axisY, FRAME, gridSvg, hitsSvg, numberText, periodLabel, plotAttrs, TIP_HTML, yAxisHtml} from './shell/trend.js';
 import {GROUPS, groupsOf, isRecommended, kindOf, scenario} from './projection-model.js';
 import {DELTA} from './scales.js';
+import {isModelled, YEARS} from './years.js';
 
 export const PUBLISHED_SCHEMA = 'citymeter-projection/1';
 export const GROUP_OF = Object.freeze({population: 'tot', 'population-age-0-14': 'g0_14', 'population-age-15-59': 'g15_59', 'population-age-60-plus': 'g60'});
@@ -89,26 +92,24 @@ export const bandOf = (value, q) => [value / (1 + q), value / (1 - q)];
 
 /**
  * What the page knows about one area and group:
- *   {status: 'projected', history, months, years, value, low, high, tested, klass, special, moved}
+ *   {status: 'projected', history, months, seams, years, value, low, high, tested, klass, special, moved}
  *   {status: 'withheld' | 'totalOnly', …} when the class misses the test, or the place is too small for age groups
- * index: data/projection/TH.json · doc: the published file · file: data/projection/<PROVINCE>.json · area: the subdistrict
- * in data/subdistricts, with `snapshots` its pyramid months
+ * index: data/projection/TH.json · doc: the published file · file: data/projection/<PROVINCE>.json · store: js/years.js, which
+ * holds every measured December and where a line must break
  */
-export function outlookOf({index, doc, file, area, snapshots}, at, group) {
-  const kind = kindOf(at), years = index.time.projection, thai = thaiLevels(at);
+export function outlookOf({index, doc, file, store}, at, group) {
+  const kind = kindOf(at), past = YEARS.filter(y => !isModelled(y)), thai = thaiLevels(at);
+  const common = {kind, thai, group, years: index.time.projection, months: past.map(y => `${y}-12`), history: past.map(y => store.group(at, y, group)), seams: store.seams(at)};
   if (kind !== 'subdistrict') {
     const s = doc?.areas?.[at]?.[group];
-    if (!s || doc.schema !== PUBLISHED_SCHEMA || doc.state !== 'modelled' || s.projection.length !== years.length) return null;
-    return {status: 'projected', kind, thai, group, history: s.history, months: doc.time.history, years,
-      value: s.projection.map(r => r[0]), low: s.projection.map(r => r[1]), high: s.projection.map(r => r[2]),
+    if (!s || doc.schema !== PUBLISHED_SCHEMA || doc.state !== 'modelled' || s.projection.length !== common.years.length) return null;
+    return {status: 'projected', ...common, value: s.projection.map(r => r[0]), low: s.projection.map(r => r[1]), high: s.projection.map(r => r[2]),
       tested: index.tested[kind === 'country' ? 'province' : kind][group], moved: index.districtMoves.districts[at] ?? null};
   }
   const own = file?.areas?.[at];
-  if (!own || !area) return null;
-  const months = snapshots.filter(m => m.endsWith('-12') && m >= '2017');
+  if (!own) return null;
   const klass = index.classes[own.k];
-  const common = {kind, thai, group, months, years, history: months.map(m => groupOfPyramid(area.pyr[snapshots.indexOf(m)], group)), klass, special: own.f ?? null,
-    tested: index.tested[klass.id][group], change: own.u ?? null};
+  Object.assign(common, {klass, special: own.f ?? null, tested: index.tested[klass.id][group], change: own.u ?? null});
   if (!own.v) return {status: 'withheld', ...common};
   const g = GROUPS.indexOf(group);
   if (!own.v[g]) return {status: 'totalOnly', ...common};
@@ -210,30 +211,13 @@ export function withheldText(o, index, lang) {
 }
 
 // ---- pieces ----
-/** Four tiles: measured base → last projected December, and the change; the pressed one is in the chart. */
-export function tilesHtml(list, group, lang) {
-  return list.map(o => {
-    const [th, en] = NAMES[o.group], base = last(o.history), pressed = o.group === group;
-    let figure, change = '';
-    if (o.status === 'projected') {
-      const s = scaled([base, last(o.value)].map(round3), lang), from = s.word ? s.text(round3(base)) : numberText(base, lang); // measured in full below a million
-      const v = o.changed ? last(o.changed) : last(o.value);
-      figure = `<span class="tile-from">${esc(from)}</span> <span class="tile-arrow" aria-hidden="true">→</span><span class="sr-only">${pick(lang, ' เป็นราว ', ' to about ')}</span> <strong>${esc(s.text(round3(v)))}</strong>${esc(s.word)}`;
-      change = `<span class="tile-change">${esc(percentText((v / base - 1) * 100, lang))}</span>`;
-    } else {
-      figure = `<strong>${esc(numberText(base, lang))}</strong>`;
-      change = `<span class="tile-change">${pick(lang, 'ไม่แสดงประมาณการ', 'no projection')}</span>`;
-    }
-    return `<button type="button" class="tile" data-group="${o.group}" aria-pressed="${pressed}"><span class="tile-name">${esc(pick(lang, th, en))}</span><span class="tile-figure">${figure}</span>${change}</button>`;
-  }).join('');
-}
-
 const {W, H, PAD} = FRAME;
 /**
  * The chart: Decembers measured (solid line), a rule at the last one, then the projected ones (dashed) on their own ground —
- * over the tested band, or beside the line of a changed assumption. `newest` {month, value} is the newest measured month.
+ * over the tested band, or beside the line of a changed assumption. `newest` {month, value} is the newest measured month;
+ * `year` marks the December on view.
  */
-export function outlookChart(o, {changed = null, newest = null, lang}) {
+export function outlookChart(o, {changed = null, newest = null, year = null, lang}) {
   const hist = o.history, projected = o.status === 'projected', ahead = projected ? o.value : [], n = hist.length + o.years.length;
   const band = projected && !changed;
   const known = hist.filter(v => v !== null);
@@ -242,9 +226,14 @@ export function outlookChart(o, {changed = null, newest = null, lang}) {
   const pt = (i, v) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`, line = (values, from) => values.map((v, j) => pt(from + j, v)).join(' ');
   const next = i => b + 1 + i, circle = (i, v) => `<circle class="trend-marker" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3"/>`;
   let svg = `<rect class="proj-zone" x="${x(b).toFixed(1)}" y="0" width="${(W - x(b)).toFixed(1)}" height="${H}"/>${gridSvg(axis)}`;
+  const onView = [...o.months, ...o.years].indexOf(`${year}-12`);
+  if (onView >= 0) { const half = (W - 2 * PAD) / (2 * (n - 1)); svg += `<rect class="year-mark" x="${(x(onView) - half).toFixed(1)}" y="0" width="${(2 * half).toFixed(1)}" height="${H}"/>`; }
   if (band) svg += `<polygon class="proj-band" points="${pt(b, hist[b])} ${line(o.low, b + 1)} ${o.high.map((v, j) => pt(next(j), v)).reverse().join(' ')}"/>`;
   svg += `<line class="proj-base" x1="${x(b).toFixed(1)}" y1="0" x2="${x(b).toFixed(1)}" y2="${H}"/>`;
-  svg += `<g class="trend-s8"><polyline class="trend-line" points="${line(hist, 0)}"/>${hist.map((v, i) => circle(i, v)).join('')}</g>`;
+  // a December without data, or one from which the figures hold more places (o.seams), ends the line
+  const cuts = new Set((o.seams ?? []).map(s => o.months.indexOf(`${s.before}-12`))), runs = [];
+  hist.forEach((v, i) => { if (v === null) return; if (!i || cuts.has(i) || hist[i - 1] === null) runs.push([]); runs.at(-1).push([i, v]); });
+  svg += `<g class="trend-s8">${runs.map(run => `<polyline class="trend-line" points="${run.map(([i, v]) => pt(i, v)).join(' ')}"/>`).join('')}${hist.map((v, i) => (v === null ? '' : circle(i, v))).join('')}</g>`;
   if (projected) {
     const points = line([hist[b], ...ahead], b);
     svg += `<polyline class="proj-halo" points="${points}"/><polyline class="proj-line" points="${points}"/>`;
@@ -276,7 +265,7 @@ export function outlookChart(o, {changed = null, newest = null, lang}) {
   const label = projected ? (changed ? pick(lang, 'กราฟค่าวัดจริงและประมาณการสองสมมติฐาน', 'Measured figures and two projected settings') : findingText(o, lang)) : pick(lang, 'กราฟค่าวัดจริงทุกเดือนธันวาคม', 'Measured figures each December');
   return `<figure class="trend-figure proj-figure"><div class="proj-sides" style="--measured:${share}" aria-hidden="true"><span>${pick(lang, 'วัดจริง', 'Measured')}</span><span>${projected ? projectionWord(lang) : pick(lang, 'ไม่แสดง', 'Not shown')}</span></div>`
     + `<div ${plotAttrs(lang)}>${yAxisHtml(axis, lang)}<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" focusable="false">${svg}${hitsSvg(cells)}</svg>${TIP_HTML}`
-    + `<div class="proj-x" style="--measured:${share}" aria-hidden="true"><span>${esc(periodLabel(o.months[0], lang))}</span><span>${esc(periodLabel(o.months[b], lang))}</span><span>${esc(periodLabel(last(o.years), lang))}</span></div></div>`
+    + `<div class="proj-x" style="--measured:${share}" aria-hidden="true">${[o.months[0], o.months[b], last(o.years)].map(p => { const [month, year] = periodLabel(p, lang).split(' '); return `<span><span class="x-month">${esc(month)} </span>${esc(year)}</span>`; }).join('')}</div></div>`
     + `<ul class="trend-legend">${legend.join('')}</ul></figure>`;
 }
 
@@ -303,36 +292,31 @@ export function moversOf(rows, count = 5) {
   return {up: list.filter(r => r.change > 0).slice(0, count), down: list.filter(r => r.change < 0).reverse().slice(0, count),
     rising: list.filter(r => r.change > 0 && !r.unsure).length, falling: list.filter(r => r.change < 0 && !r.unsure).length, of: list.length};
 }
-export function moversHtml({up, down}, lang) {
+export function moversHtml({up, down}, lang, ahead = true) {
   const max = Math.max(1, ...[...up, ...down].map(r => Math.abs(r.change)));
   const color = v => DELTA[20 + Math.sign(v) * Math.max(1, Math.round(Math.abs(v) / max * 20))];
-  const item = r => `<li><button type="button" class="mover" data-area="${esc(r.id)}"><span class="mover-name">${r.name}${r.moved ? ' †' : ''}${r.unsure ? ` <small>${pick(lang, 'ยังไม่ชัด', 'unclear')}</small>` : ''}</span>`
+  const figure = v => numberText(ahead ? round3(v) : Math.round(v), lang);
+  const item = r => `<li><button type="button" class="mover" data-action="open" data-id="${esc(r.id)}"><span class="mover-name">${r.name}${r.moved ? ' †' : ''}${r.unsure ? ` <small>${pick(lang, 'ยังไม่ชัด', 'unclear')}</small>` : ''}</span>`
     + `<span class="mover-track" aria-hidden="true"><span class="mover-bar" style="inline-size:${(Math.abs(r.change) / max * 100).toFixed(1)}%;background-color:${color(r.change)}"></span></span>`
-    + `<span class="mover-value">${r.change > 0 ? '+' : '−'}${esc(numberText(round3(Math.abs(r.change)), lang))}</span><span class="mover-share">${esc(percentText(r.change / r.base * 100, lang))}</span></button></li>`;
+    + `<span class="mover-value">${r.change > 0 ? '+' : '−'}${esc(figure(Math.abs(r.change)))}</span><span class="mover-share">${esc(percentText(r.change / r.base * 100, lang))}</span></button></li>`;
   const block = (title, list, none) => `<div><h3>${title}</h3>${list.length ? `<ol class="movers">${list.map(item).join('')}</ol>` : `<p class="chart-status">${none}</p>`}</div>`;
-  return block(pick(lang, 'เพิ่มมากที่สุด', 'Largest gains'), up, pick(lang, 'ไม่มีพื้นที่ที่คาดว่าจะเพิ่ม', 'No area is projected to gain'))
-    + block(pick(lang, 'ลดมากที่สุด', 'Largest losses'), down, pick(lang, 'ไม่มีพื้นที่ที่คาดว่าจะลด', 'No area is projected to lose'));
+  return block(pick(lang, 'เพิ่มมากที่สุด', 'Largest gains'), up, ahead ? pick(lang, 'ไม่มีพื้นที่ที่คาดว่าจะเพิ่ม', 'No area is projected to gain') : pick(lang, 'ไม่มีพื้นที่ที่เพิ่ม', 'No area gained'))
+    + block(pick(lang, 'ลดมากที่สุด', 'Largest losses'), down, ahead ? pick(lang, 'ไม่มีพื้นที่ที่คาดว่าจะลด', 'No area is projected to lose') : pick(lang, 'ไม่มีพื้นที่ที่ลด', 'No area lost'));
 }
 
 // ---- generations ----
-export const COHORT_NAMES = {boomer: 'Baby Boomer', x: 'Gen X', y: 'Gen Y', z: 'Gen Z'};
-/** People born in [from, to] among single ages at the base December (men then women). */
-export function bornIn(ages, year, [from, to]) {
-  let n = 0;
-  for (let a = Math.max(0, year - to); a <= Math.min(100, year - from); a++) n += ages[a] + ages[101 + a];
-  return n;
-}
 /**
- * The generation an area holds most over its parent's share, and its five-year change: people now ÷ five years before, against
- * the same of the parent. Generations under 300 people are left out (the rule of the segment cards).
+ * The generation an area holds most over its share in the area above, and its five-year change: people now ÷ five years before,
+ * against the same above. Generations under 300 people are left out (the rule of the segment cards), and so are the oldest one
+ * and the two still being born five years before. years: js/years.js createYears.
  */
-export function cohortCard(index, own, parent) {
-  const year = Number(index.time.base.slice(0, 4)), sum = ages => ages.reduce((s, v) => s + v, 0);
-  const all = sum(own.b), above = sum(parent.b);
-  const rows = Object.entries(index.cohorts.born).map(([id, born], i) => {
-    const now = bornIn(own.b, year, born), up = bornIn(parent.b, year, born), share = now / all, parentShare = up / above;
-    return {id, born, now, share, parentShare, quotient: share / parentShare, before: own.c[i], stayed: own.c[i] > 0 ? (now / own.c[i]) / (up / parent.c[i]) : null};
+export function cohortCard(years, at, above) {
+  const [now, before, upNow, upBefore] = [[at, 2025], [at, 2020], [above, 2025], [above, 2020]].map(([id, year]) => years.byGeneration(id, year));
+  if (!now || !upNow) return {rows: [], best: null};
+  const sum = list => list.reduce((s, v) => s + v, 0), all = sum(now), up = sum(upNow);
+  const rows = ['boomer', 'x', 'y', 'z'].map(id => {
+    const g = years.generations.indexOf(id), share = now[g] / all, parentShare = upNow[g] / up;
+    return {id, born: years.born[id], now: now[g], share, parentShare, quotient: share / parentShare, before: before?.[g] ?? null, stayed: before?.[g] > 0 && upBefore ? (now[g] / before[g]) / (upNow[g] / upBefore[g]) : null};
   });
-  const best = rows.filter(r => r.now >= 300 && r.stayed !== null).sort((a, b) => b.quotient - a.quotient)[0] ?? null;
-  return {rows, best};
+  return {rows, best: rows.filter(r => r.now >= 300 && r.stayed !== null).sort((a, b) => b.quotient - a.quotient)[0] ?? null};
 }

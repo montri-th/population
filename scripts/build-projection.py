@@ -19,8 +19,14 @@ The two differences for subdistricts come from the back-test (data/projection/ba
 A subdistrict is not projected when its register moved 3 % or more in any one of the five base years, or its district's did
 in the district's three: that class misses the gate. Under 1,000 people only the total is given. The gate stops the build.
 
-Outputs: data/projection/TH.json (index, country parameters, bands), data/projection/<PROVINCE>.json, data/projection/backtest.json
-and tests/fixtures/projection-golden.json (values of the unchanged reference code for the JavaScript port). Needs numpy.
+Generations (years of birth) are the same projection read along the birth year. They have a test and a gate of their own: the ages a
+generation has at the base are carried to every start of the back-test, so Gen Z (13-28 at the base) is tested on the people
+who were 13-28 then. A generation that misses its limit at a level or in a class is not shown there.
+
+Outputs: data/projection/TH.json (index, country parameters, bands), data/projection/<PROVINCE>.json (parameters, projected figures and
+every measured December by single age), data/projection/years.json (the country and the provinces by December), data/places.json (every
+district and subdistrict in three Decembers, for the search and the nationwide lists), data/projection/backtest.json and
+tests/fixtures/projection-golden.json (values of the unchanged reference code for the JavaScript port). Needs numpy.
 """
 import argparse
 import gzip
@@ -34,6 +40,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'data/projection'
+PLACES = ROOT / 'data/places.json'
 FIXTURE = ROOT / 'tests/fixtures/projection-golden.json'
 AA_COMMIT = '0199b71ff13886e56c073aa553f09140ad888219'
 AA_DIR, AA_BACKTEST = 'data/trend/population-projection', 'data/trend/population-projection-backtest.json'
@@ -44,6 +51,7 @@ WINDOW_UP, WINDOW_SUB = 3, 5            # base years of the published levels, an
 STARTS = range(2020, BASE)
 STEADY = 0.03                           # a register that moves this much in one base year is not projected
 SMALL = 1000                            # under this many people only the total is given
+SPLIT = 0.1                             # a neighbour that loses this much the December a new subdistrict starts is the one it split from
 NEWEST = (2026, 11)
 MONTHS = [(y, m) for y in range(FIRST, NEWEST[0] + 1) for m in range(1, 13) if (y, m) <= NEWEST]
 GROUPS = {'tot': slice(0, 101), 'g0_14': slice(0, 15), 'g15_59': slice(15, 60), 'g60': slice(60, 101)}
@@ -55,7 +63,11 @@ SHOWN = 6                               # the last class is never shown
 GATE = {'id': 'G-T5-S', 'status': 'applied', 'record': 'set A of the TS-50 backtest report, written there for subdistricts; five years ahead, class by class',
         'limits': {'tot': 0.03, 'g0_14': 0.08}, 'coverage': [0.75, 0.85],
         'stricter': {'g15_59': 0.03, 'g60': 0.03, 'note': 'set A names no limit for these two groups; this build holds them to the total\'s'}}
-COHORTS = {'boomer': (1946, 1964), 'x': (1965, 1980), 'y': (1981, 1996), 'z': (1997, 2012)}
+# Generations by year of birth (scheme lds-report-r2); a birth year is the December's year minus the age, so it can be one year off.
+GENERATIONS = {'silent': (None, 1945), 'boomer': (1946, 1964), 'x': (1965, 1980), 'y': (1981, 1996), 'z': (1997, 2012), 'alpha': (2013, 2024), 'beta': (2025, None)}
+GEN_GATE = {'horizon': HORIZON, 'limits': {'silent': 0.08, 'boomer': 0.03, 'x': 0.03, 'y': 0.03, 'z': 0.03, 'alpha': 0.03, 'beta': 0.08}, 'coverage': [0.75, 0.85],
+            'note': 'born before the base: 3 %, the limit of the total; the two ends of life take 8 %, the limit of ages 0-14: Beta rests on projected births, Silent (80 and over at the base) on the deaths of a small group'}
+LEVELS = ('country', 'province', 'district', *[c[0] for c in CLASSES])
 GOLDEN = {'400114': 57070}              # M9 as written, five base years, December 2030, one person either way
 
 
@@ -439,18 +451,79 @@ def params(P, i0, w):
     return ints(P[0, i0]), ints(den[0]), ints(num[0] - den[0])
 
 
-def cohorts(P, i0, back=5):
-    """People of each generation five Decembers before the base: the ages they had then."""
-    ages = P[i0 - back].sum(0)
-    year = FIRST + i0 - back
-    return [int(ages[year - b:year - a + 1].sum()) for a, b in COHORTS.values()]
+# ---- generations ----
+def born(ages, year):
+    """[..., 101] people by single age in December of `year` -> [..., 7] people by generation."""
+    span = [(0 if b is None else max(0, year - b), 100 if a is None else min(100, year - a)) for a, b in GENERATIONS.values()]
+    return np.stack([ages[..., lo:hi + 1].sum(-1) if hi >= lo else np.zeros(ages.shape[:-1]) for lo, hi in span], -1)
+
+
+def generation_test(world, special):
+    """{level: [(start, horizon, errors [areas, 7])]}: a start stands for the base, so `years after the base` picks the ages."""
+    out = {lvl: [] for lvl in LEVELS}
+    for y in STARTS:
+        i0, n = y - FIRST, BASE - y
+        t, p, d, _ = world.upper(i0, n)
+        s, k = world.subdistricts(i0, n), np.where(world.whole(i0, WINDOW_SUB), world.klass(i0, special), -1)
+        for h in range(1, n + 1):
+            for name, model, actual, pick in [('country', t, world.T[None], None), ('province', p, world.P, None), ('district', d, world.D, None),
+                                              *[(CLASSES[c][0], s, world.S, k == c) for c in range(len(CLASSES))]]:
+                was, now = born(model[:, h - 1].sum(1), BASE + h), born(actual[:, i0 + h].sum(1).astype(float), BASE + h)
+                e = np.where(now > 0, was / np.maximum(now, 1.0) - 1, np.nan)
+                out[name].append((y, h, e if pick is None else e[pick]))
+    return out
+
+
+def generation_figures(test):
+    """Median and 90th percentile of the miss, its mean with a sign, the 80 % band by horizon, how often it held when a start was left
+    out, and whether the generation is shown. The country has one area a year, so it takes the provinces' band and limit."""
+    tested, bands_, held, shown = {}, {}, {}, {}
+    pool = lambda lvl, h, i, skip=None: (lambda v: v[~np.isnan(v)])(np.concatenate([e[:, i] for y, hh, e in test[lvl] if hh == h and y != skip]))
+    for lvl in LEVELS:
+        tested[lvl], bands_[lvl], held[lvl], shown[lvl] = {}, {}, {}, {}
+        for i, g in enumerate(GENERATIONS):
+            v = pool(lvl, HORIZON, i)
+            tested[lvl][g] = {'n': int(len(v)), **stats(v)}
+            bands_[lvl][g] = [r6(q) for q in np.maximum.accumulate([np.percentile(np.abs(pool(lvl, h, i)), 80) for h in range(1, HORIZON + 1)])]
+            inside = n = 0
+            for h in range(1, HORIZON):
+                for y in (y for y in STARTS if y + h <= BASE):
+                    miss = np.abs(np.concatenate([e[:, i] for yy, hh, e in test[lvl] if hh == h and yy == y]))
+                    miss = miss[~np.isnan(miss)]
+                    inside, n = inside + int((miss <= np.percentile(np.abs(pool(lvl, h, i, skip=y)), 80)).sum()), n + len(miss)
+            held[lvl][g] = r6(inside / n)
+            shown[lvl][g] = bool(tested[lvl][g]['mdape'] <= GEN_GATE['limits'][g]) and lvl != 'un'
+    bands_['country'], shown['country'] = bands_['province'], shown['province']
+    return tested, bands_, held, shown
+
+
+VLQ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+
+
+def packed(ages, have):
+    """The measured Decembers before the base, newest first, by single age 0-100 (both sexes): each value minus the people one year older a
+    year later, so a birth year that nobody joins or leaves is a run of zeros. Written as base64 VLQ. Stops at the first December without data."""
+    out = []
+    for y in range(len(ages) - 2, -1, -1):
+        if not have[y]:
+            break
+        d = ages[y].copy()
+        d[:99] -= ages[y + 1][1:100]
+        for n in d.tolist():
+            v = (-n << 1) | 1 if n < 0 else n << 1
+            while True:
+                digit, v = v & 31, v >> 5
+                out.append(VLQ[digit | (32 if v else 0)])
+                if not v:
+                    break
+    return ''.join(out)
 
 
 def published(repo, world, i0):
     """The published values at the pinned commit, each checked against this build's own from the same answers."""
     t, p, d, f = world.upper(i0, HORIZON)
     own = {'TH': groups(t[0]), **{c: groups(p[i]) for i, c in enumerate(world.provinces)}, **{c: groups(d[i]) for i, c in enumerate(world.districts)}}
-    hashes, province, seen = {}, {}, set()
+    hashes, province, district, seen = {}, {}, {}, set()
     for code in ['TH', *world.provinces]:
         raw = git(repo, 'show', f'{AA_COMMIT}:{AA_DIR}/{code}.json')
         hashes[f'{code}.json'] = sha256(raw).hexdigest()
@@ -467,11 +540,12 @@ def published(repo, world, i0):
             area = doc['areas'][code]
             province[code] = {'base': [area[g]['history'][-1] for g in GROUPS], 'v': [[r[0] for r in area[g]['projection']] for g in GROUPS],
                               'range': [area[g]['projection'][-1][1:] for g in GROUPS]}
+            district.update({at: [a[g]['projection'][-1] for g in GROUPS] for at, a in doc['areas'].items() if '/D/' in at})
     if seen != set(own):
         raise SystemExit('the published files do not hold the same areas')
     tested = json.loads(git(repo, 'show', f'{AA_COMMIT}:{AA_BACKTEST}'))
     levels = {lvl: {g: {k: tested['results'][f'{lvl}|h{HORIZON}'][g][k] for k in ('n', 'mdape', 'p90')} for g in GROUPS} for lvl in ('province', 'district')}
-    return doc['assumption_set_id'], hashes, province, levels, f
+    return doc['assumption_set_id'], hashes, province, levels, f, district
 
 
 def district_moves(world):
@@ -511,13 +585,82 @@ def golden(world, i0):
                             'country': [[ints(nat[i, x]) for x in (0, 1)] for i in range(i0 - 5, i0 + 1)]}}
 
 
+def register_history(world, i0):
+    """Measured Decembers that do not cover today's area. A subdistrict that starts later either split from a neighbour, whose count
+    falls by more than SPLIT in that December while the district goes on (`redrawn`: the neighbour's figures before it are on another
+    outline), or its people are simply not in the source before (`holes`: the areas above it lack them, so a comparison leaves them
+    out at both ends). A hole holds the people of its parts by single age in their first December and at the base."""
+    n, d = world.S.sum((2, 3)), world.D.sum((2, 3))
+    redrawn, gone = {}, {}
+    for i in np.where(~world.have.all(1))[0]:
+        first, home = int(np.argmax(world.have[i])), world.s2d[i]
+        if not world.have[i, first:].all():
+            raise SystemExit(f'{world.codes[i]}: a December is missing after its first one')
+        split = [j for j in np.where((world.s2d == home) & world.have[:, first - 1])[0] if n[j, first] < (1 - SPLIT) * n[j, first - 1]]
+        if not split:
+            gone.setdefault((FIRST + first, int(world.d2p[home])), []).append(int(i))
+        elif abs(d[home, first] / d[home, first - 1] - 1) > STEADY:
+            raise SystemExit(f'{world.districts[home]}: the district does not go on when {world.codes[i]} splits')
+        redrawn.update({world.codes[j]: FIRST + first for j in split})
+    holes = []
+    for (before, pi), subs in sorted(gone.items(), key=lambda kv: (-n[kv[1], i0].sum(), kv[0])):
+        homes = sorted({int(world.s2d[i]) for i in subs})
+        whole = [h for h in homes if set(np.where(world.s2d == h)[0].tolist()) <= set(subs)]
+        parts = [world.districts[h] for h in whole] + [world.codes[i] for i in subs if world.s2d[i] not in whole]
+        ages = world.S[subs].sum((0, 2))
+        holes.append({'before': before, 'parts': parts, 'in': ['TH', world.provinces[pi]] + [world.districts[h] for h in homes if h not in whole],
+                      'first': ints(ages[before - FIRST]), 'base': ints(ages[i0])})
+    return holes, dict(sorted(redrawn.items()))
+
+
+def years_file(world, i0):
+    """The country and the provinces every December: measured by single age (country) and by group, and by generation to the last projected one."""
+    holes, redrawn = register_history(world, i0)
+    t, p, _, _ = world.upper(i0, HORIZON)
+    span = list(range(FIRST, BASE + 1))
+    gens = lambda P, X: [ints(born(P[y - FIRST].sum(0).astype(float), y)) for y in span] + [ints(born(X[h].sum(0), BASE + 1 + h)) for h in range(HORIZON)]
+    return {
+        'schema': 'citymeter-population-years/1', 'label': {'th': 'ประมาณการ', 'en': 'Projection'},
+        'measured': [f'{y}-12' for y in span], 'modelled': [f'{BASE + 1 + h}-12' for h in range(HORIZON)],
+        'groups': list(GROUPS), 'generations': list(GENERATIONS),
+        'fields': {'ages': 'country: people by single age 0–100 (100 = 100 and over) each measured December', 'g': 'people by group each measured December',
+                   'c': 'people by generation each measured December, then each projected one',
+                   'holes': 'people the source does not have before a December: the parts, the areas above that lack them, and the parts by single age in their first December and at the base',
+                   'redrawn': 'subdistrict: the first December on today\'s outline; before it the count holds a neighbour that split off'},
+        'holes': holes, 'redrawn': redrawn,
+        'country': {'ages': [ints(world.T[y - FIRST].sum(0)) for y in span], 'g': [ints(groups(world.T[y - FIRST].astype(float))) for y in span], 'c': gens(world.T, t[0])},
+        'provinces': {code: {'g': [ints(groups(world.P[i, y - FIRST].astype(float))) for y in span], 'c': gens(world.P[i], p[i])} for i, code in enumerate(world.provinces)},
+    }
+
+
+def places_file(world, value, k, i0, ranges):
+    """Every district and subdistrict in three Decembers: names for the search, figures for the nationwide lists. A subdistrict without a
+    projection, or with its total only, has null there; one without a December 2020 has null in its place."""
+    back = i0 - HORIZON
+    at = lambda P, have=True: ints(groups(P.astype(float))) if have else None
+    districts = {d: [at(world.D[i, back]), at(world.D[i, i0]), [r[0] for r in ranges[d]], [r[1:] for r in ranges[d]]] for i, d in enumerate(world.districts)}
+    subs, people = {}, world.S.sum((2, 3))
+    for code in world.provinces:
+        names = json.loads((ROOT / f'data/subdistricts/{code}.json').read_text('utf-8'))['areas']
+        subs[code] = {}
+        for i in (i for i, c in enumerate(world.codes) if c[:3] == code):
+            shown = 0 if k[i] >= SHOWN else 1 if people[i, i0] < SMALL else len(GROUPS)
+            ahead = [int(round(float(value[i, -1, g]))) if g < shown else None for g in range(len(GROUPS))]
+            n = names[world.codes[i]]
+            subs[code][world.codes[i][6:]] = [n['th'], n['en'], at(world.S[i, back], world.have[i, back]), at(world.S[i, i0]), ahead if shown else None, int(k[i])]
+    return {'schema': 'citymeter-population-places/1', 'decembers': [f'{BASE - HORIZON}-12', f'{BASE}-12', f'{BASE + HORIZON}-12'], 'groups': list(GROUPS),
+            'fields': {'districts': '[December 2020, December 2025, projected December 2030, its 80 % range] by group',
+                       'subdistricts': 'by province: code: [Thai name, English name, December 2020, December 2025, projected December 2030, class] by group'},
+            'districts': districts, 'subdistricts': subs}
+
+
 def build(args):
     receipts, codes, dec, have, now, men, women = read_answers(args.raw, args.crosswalk)
     world, i0 = World(codes, dec, have), BASE - FIRST
     if not have[:, i0 - WINDOW_SUB:].all() or not (add_up(dec, world.s2d, len(world.districts)) == world.D).all():
         raise SystemExit('a December of the base years is missing')
     special, cycle = special_population(men, women)
-    set_id, hashes, provinces, levels, factor = published(args.administrativearea, world, i0)
+    set_id, hashes, provinces, levels, factor, provinces_doc = published(args.administrativearea, world, i0)
 
     # the back-test: the published variant, the method as written with five and with three base years, and the simple methods
     of = lambda **kw: back_test(world, special, lambda i, n: groups(world.subdistricts(i, n, **kw)))
@@ -534,6 +677,10 @@ def build(args):
     gap = np.abs(groups(add_up(proj, world.s2d, len(world.districts))) - groups(world.upper(i0, HORIZON)[2])).max()
     if gap > 1e-6:
         raise SystemExit(f'the subdistricts miss their district by {gap}')
+    gen_tested, gen_bands, gen_held, gen_shown = generation_figures(generation_test(world, special))
+    gen_cover = {g: r6(np.mean([gen_held[lvl][g] for lvl in LEVELS if lvl not in ('country', 'un')])) for g in GENERATIONS}
+    if not all(GEN_GATE['coverage'][0] <= v <= GEN_GATE['coverage'][1] for v in gen_cover.values()):
+        raise SystemExit(f'the bands of the generations do not hold: {gen_cover}')
     small = np.concatenate([e[(n < SMALL) & (c >= 0) & (c < SHOWN), 0] for _, h, c, n, e in recs if h == HORIZON])
     start = STARTS[0] - FIRST
     moves = district_moves(world)
@@ -553,10 +700,10 @@ def build(args):
     for pi, code in enumerate(world.provinces):
         areas = {}
         b, d, e = params(world.P[[pi]], i0, WINDOW_UP)
-        areas[code] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[pi]) for x in rp], 'c': cohorts(world.P[pi], i0)}
+        areas[code] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[pi]) for x in rp]}
         for di in np.where(world.d2p == pi)[0]:
             b, d, e = params(world.D[[di]], i0, WINDOW_UP)
-            areas[world.districts[di]] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[di]) for x in rd], 's': [g10(g_sub[di]), g10(srb_sub[di])], 'c': cohorts(world.D[di], i0)}
+            areas[world.districts[di]] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[di]) for x in rd], 's': [g10(g_sub[di]), g10(srb_sub[di])]}
         inside = np.where(world.d2p[world.s2d] == pi)[0]
         for si in inside:
             b, d, e = params(world.S[[si]], i0, WINDOW_SUB)
@@ -564,7 +711,7 @@ def build(args):
             areas[codes[si]] = {'k': int(k[si]), **({'f': 'cycle' if cycle[si] else 'structure'} if special[si] else {}),
                                 **({'u': r6(moved[si])} if k[si] >= SHOWN else {}),
                                 'v': [ints(value[si, :, i]) for i in range(keep)] or None,
-                                'b': b, 'd': d, 'e': e, 'r': g10(level[si]), 'c': cohorts(world.S[si], i0)}
+                                'b': b, 'd': d, 'e': e, 'r': g10(level[si]), 'h': packed(dec[si].sum(1), have[si])}
         body = dump({'schema': SCHEMA, 'state': 'modelled', 'label': label, 'province': code, 'assumption_set_id': sub_id,
                      'source': {'sha256': receipts[code]['sha256'], 'bytes': receipts[code]['bytes']}, 'areas': areas})
         files[OUT / f'{code}.json'] = body
@@ -588,7 +735,8 @@ def build(args):
                    's': 'district: the trend and the share of boys its subdistricts take', 'k': 'class of a subdistrict (see classes)', 'f': 'sign of a special population',
                    'u': 'largest yearly change in the base years', 'v': 'projected people by group (measures) and December (time.projection)',
                    'provinces': 'the published values: base, projected by December, and the 80 % band of the last one (range)',
-                   'c': 'people of the generations in cohorts at December 2020', 'rake': 'province values = the province\'s own × rake, by December, men 0–100 then women 0–100'},
+                   'h': 'subdistrict: every measured December before the base, newest first, by single age 0–100 of both sexes, each value minus the people one year older a year later (ages 99 and 100 as they are); base64 VLQ, A–Z a–z 0–9 - _',
+                   'rake': 'province values = the province\'s own × rake, by December, men 0–100 then women 0–100'},
         'classes': [{'id': c, 'from': lo, 'to': hi if hi and hi < 10 ** 9 else None, 'shown': i < SHOWN} for i, (c, lo, hi) in enumerate(CLASSES)],
         'bands': q,
         'tested': {**levels, **{CLASSES[c][0]: {g: {'n': result[f'{CLASSES[c][0]}|h{HORIZON}']['n'], **{m: result[f'{CLASSES[c][0]}|h{HORIZON}'][g][m] for m in ('mdape', 'p90')}} for g in GROUPS} for c in range(len(CLASSES))}},
@@ -596,8 +744,9 @@ def build(args):
         'counts': {'subdistricts': len(codes), 'classes': {CLASSES[c][0]: int((k == c).sum()) for c in range(len(CLASSES))},
                    'notProjected': int((k >= SHOWN).sum()), 'totalOnly': int(((k < SHOWN) & (people[:, i0] < SMALL)).sum()),
                    'special': int(special.sum()), 'specialCycle': int(cycle.sum())},
-        'cohorts': {'scheme_id': 'lds-report-r2', 'at': f'{BASE - 5}-12', 'born': {c: list(v) for c, v in COHORTS.items()}},
-        'country': {'b': b, 'd': d3, 'e': e3, 'd5': d5, 'e5': e5, 'r': [g10(x[0]) for x in rt], 'c': cohorts(world.T, i0)},
+        'generations': {'scheme_id': 'lds-report-r2', 'born': {g: list(v) for g, v in GENERATIONS.items()}, 'tested': gen_tested, 'bands': gen_bands, 'shown': gen_shown,
+                        'gate': {**GEN_GATE, 'coverageMean': gen_cover}},
+        'country': {'b': b, 'd': d3, 'e': e3, 'd5': d5, 'e5': e5, 'r': [g10(x[0]) for x in rt]},
         'rake': [[round(float(v), 9) for v in factor[h].ravel()] for h in range(HORIZON)],
         'provinces': provinces,
         'files': counts,
@@ -614,7 +763,11 @@ def build(args):
         'classes': index['classes'], 'results': {'published': result, **{n: table(r, (3, HORIZON)) for n, r in kinds.items()}},
         'bands': {'q': q, 'raw': raw_q}, 'coverage': cover, 'coverageFiveYearsAhead': {'how': 'one start: the band of half of the provinces against the other half, 40 fixed splits', 'cells': coverage_by_halves(recs, codes, world.provinces)},
         'underThousand': {'horizon': HORIZON, 'n': int(len(small)), **stats(small)}, 'ageStructure': structure(world, recs, world.subdistricts(start, HORIZON)[:, -1]),
-        'newestMonth': newest_month(world, now, value, k), 'districtMoves': moves, 'gate': gate})
+        'newestMonth': newest_month(world, now, value, k), 'districtMoves': moves, 'gate': gate,
+        'generations': {'design': 'the ages a generation has at the base, carried to every start; five Decembers ahead', 'tested': gen_tested, 'bands': gen_bands,
+                        'coverage': gen_held, 'gate': {**GEN_GATE, 'coverageMean': gen_cover}, 'shown': gen_shown}})
+    files[OUT / 'years.json'] = dump(years_file(world, i0))
+    files[PLACES] = dump(places_file(world, value, k, i0, provinces_doc))
     files[FIXTURE] = dump(golden(world, i0))
     return files, index, gate
 
