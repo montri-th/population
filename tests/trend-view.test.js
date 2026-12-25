@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {mapScale} from '../js/map.js';
-import {COUNT, DELTA} from '../js/scales.js';
-import {comparisonOf, contextFile, deltaBetween, MEASURES, packMeasure, trendBlocks} from '../js/trend-view.js';
+import {buildChangeRamp, buildCountRamp, COUNT, DELTA, rampLegendHTML} from '../js/scales.js';
+import {comparisonOf, contextFile, MEASURES, packMeasure, trendBlocks} from '../js/trend-view.js';
 
 const read = path => JSON.parse(readFileSync(new URL(`../data/${path}`, import.meta.url), 'utf8'));
 const latest = read('latest.json'), {names} = read('areas.json');
-const measured = value => ({value, state: value === 0 ? 'measured_zero' : 'measured'});
 
 test('the committed snapshot has one state-bearing cell per measure and mapped area', () => {
   assert.equal(Object.keys(latest.packSha256).length, 78);
@@ -32,39 +30,26 @@ test('an area uses one relative pack, the requested measure, and its immediate p
   assert.equal(packMeasure({schema: 'citymeter-trend/1'}, 'population'), null);
 });
 
-test('change is signed and respects zero, gaps and the definition boundary', () => {
-  const segments = [{from: '2024-01', to: '2024-03'}, {from: '2024-04', to: '2024-08'}];
-  const rows = [
-    ['2024-01', 7, 'measured'], ['2024-02', 0, 'measured_zero'], ['2024-03', 7, 'measured'],
-    ['2024-04', 7, 'measured'], ['2024-05', null, 'suppressed'], ['2024-06', null, 'not_yet'],
-    ['2024-07', null, 'no_data'],
-  ];
-  const series = {segments, rows};
-  assert.deepEqual(deltaBetween(series, '2024-01', '2024-02'), measured(-7));
-  assert.deepEqual(deltaBetween(series, '2024-02', '2024-03'), measured(7));
-  assert.deepEqual(deltaBetween(series, '2024-01', '2024-03'), measured(0));
-  assert.deepEqual(deltaBetween(series, '2024-03', '2024-04'), {value: null, state: 'definition_break'});
-  assert.deepEqual(deltaBetween(series, '2024-04', '2024-05'), {value: null, state: 'suppressed'});
-  assert.deepEqual(deltaBetween(series, '2024-04', '2024-06'), {value: null, state: 'not_yet'});
-  assert.deepEqual(deltaBetween(series, '2024-04', '2024-08'), {value: null, state: 'no_data'});
+test('the count ramp gives each value the sample of its rank: 41 exact samples, lowest on 0, highest on 40, equal values alike', () => {
+  const model = buildCountRamp([120, 5_280_172, 40, 40, 900], {unit: 'people', format: String});
+  assert.equal(model.lut, COUNT);
+  assert.equal(COUNT.length, 41);
+  assert.equal(model.indexOf(40), 0);
+  assert.equal(model.indexOf(5_280_172), 40);
+  assert.ok(model.indexOf(120) > 0 && model.indexOf(120) < model.indexOf(900) && model.indexOf(900) < 40);
+  assert.equal(buildCountRamp([7, 7, 7]).indexOf(7), buildCountRamp([7, 7, 7]).indexOf(7));
 });
 
-test('map scales use the exact 41 bins, with a symmetric signed domain and a true zero midpoint', () => {
-  const cells = [measured(-80), measured(10), measured(0), {state: 'no_data', value: null}];
-  const signed = mapScale(cells, true);
-  assert.equal(signed.lut, DELTA);
-  assert.equal(signed.lut.length, 41);
-  assert.equal(signed.max, 80);
-  assert.equal(signed.indexOf(-80), 0);
-  assert.equal(signed.indexOf(80), 40);
-  assert.equal(signed.indexOf(0), 20);
-  assert.equal(signed.indexOf(-1), 19);
-  assert.equal(signed.indexOf(1), 21);
-  const count = mapScale(cells.slice(1), false);
-  assert.equal(count.lut, COUNT);
-  assert.equal(count.lut.length, 41);
-  assert.equal(count.indexOf(0), 0);
-  assert.equal(count.indexOf(10), 40);
+test('the change ramp is even around a true zero, and from 20 areas its ends are a declared class', () => {
+  const few = buildChangeRamp([-80, 10, 0], {format: v => `${v}%`});
+  assert.equal(few.lut, DELTA);
+  assert.deepEqual([few.limit, few.indexOf(-80), few.indexOf(80), few.indexOf(0), few.indexOf(-0.01), few.indexOf(0.01)], [80, 0, 40, 20, 19, 21]);
+  assert.equal(20 - few.indexOf(-40), few.indexOf(40) - 20, 'the same distance from 0 has the same strength');
+  const many = buildChangeRamp([...Array.from({length: 39}, (_, i) => -(i + 1) / 10), -60], {format: v => `${v}%`});
+  assert.ok(many.limit < 5 && many.indexOf(-60) === 0 && many.indexOf(-many.limit) === 0, 'one outlier does not wash the others out');
+  assert.match(rampLegendHTML(many, 'legend'), /≤/);
+  assert.ok(!/≥/.test(rampLegendHTML(many, 'legend')), 'nothing lies beyond the other end');
+  assert.equal((rampLegendHTML(many, 'legend').match(/<i style="background:#/g) || []).length, 41);
 });
 
 test('indexed comparison has a shared base, while the table preserves the original cell states', () => {

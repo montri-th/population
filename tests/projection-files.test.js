@@ -13,7 +13,7 @@ const sum = list => list.reduce((s, v) => s + v, 0);
 
 test('every file is a labelled projection of one assumption set, bound by bytes and SHA-256, and ends in December 2030', () => {
   assert.equal(codes.length, 77);
-  assert.deepEqual(readdirSync(url('data/projection/')).sort(), ['TH.json', 'backtest.json', ...codes.map(c => `${c}.json`)].sort());
+  assert.deepEqual(readdirSync(url('data/projection/')).sort(), ['TH.json', 'backtest.json', 'years.json', ...codes.map(c => `${c}.json`)].sort());
   assert.deepEqual([index.state, index.label.th, index.label.en], ['modelled', 'ประมาณการ', 'Projection']);
   assert.deepEqual(index.time, {grain: 'year', month: 12, base: '2025-12', projection: ['2026-12', '2027-12', '2028-12', '2029-12', '2030-12']});
   assert.equal(index.time.projection.length, Math.max(...backtest.design.horizons), 'no year the back-test did not reach');
@@ -105,9 +105,23 @@ test('bands: one per shown class, never narrower further out; the simple methods
   }
 });
 
+test('a generation is shown at a level only where its own test meets its limit, and the bands hold as often as they say', () => {
+  const {tested, bands, shown, gate, born} = index.generations;
+  assert.deepEqual(gate.limits, {silent: 0.08, boomer: 0.03, x: 0.03, y: 0.03, z: 0.03, alpha: 0.03, beta: 0.08});
+  for (const [level, rows] of Object.entries(shown)) for (const [id, on] of Object.entries(rows)) {
+    const test = tested[level === 'country' ? 'province' : level][id];
+    assert.equal(on, level !== 'un' && test.mdape <= gate.limits[id], `${level} ${id}`);
+    for (let h = 1; h < 5; h++) assert.ok(bands[level][id][h] >= bands[level][id][h - 1], `${level} ${id}`);
+  }
+  for (const mean of Object.values(gate.coverageMean)) assert.ok(mean >= 0.75 && mean <= 0.85);
+  assert.deepEqual(Object.keys(shown.s1).filter(id => !shown.s1[id]), ['silent', 'z', 'alpha', 'beta'], 'under 2,500 people only three generations pass');
+  assert.deepEqual(born.y, [1981, 1996]);
+  assert.deepEqual(backtest.generations.shown, shown);
+});
+
 test('the files name no address of the source system and no internal id', () => {
-  for (const name of ['TH.json', 'backtest.json', 'KKN.json']) {
-    const text = readFileSync(url(`data/projection/${name}`), 'utf8');
+  for (const name of ['projection/TH.json', 'projection/backtest.json', 'projection/years.json', 'projection/KKN.json', 'places.json']) {
+    const text = readFileSync(url(`data/${name}`), 'utf8');
     assert.ok(!/https?:\/\//.test(text), name);
     assert.ok(!/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/.test(text), name);
   }

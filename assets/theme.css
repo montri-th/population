@@ -12,7 +12,7 @@
   --surface-canvas: #F6F7F3;
   --surface-alt: #EEF1EE;
   --surface-card: #FCFCFA;
-  /* the projection (TS-50): LDS `confidence` canvas of the light record, LUT samples 3 and 40 (js/scales.js CONFIDENCE_SCALE) */
+  /* the projection (TS-50): LDS `confidence` canvas of the light record, LUT samples 3 and 40 (js/scales.js) — the same on both themes */
   --proj-canvas: #F6F7F3;
   --proj-band: #DAEAEA;
   --proj-line: #236A5E;
@@ -97,7 +97,19 @@
   --scale-count-ink-on-4: #FFFFFF;
   --scale-count-ink-on-5: #FFFFFF;
 
-  /* Family basemap tokens. */
+  /* Basemap-only tokens (release 0.3) — foundation values for the generated "paper"
+     basemap (js/shell/map-style.js). Where an LDS foundation token fits it is reused
+     (ground = surface.alt, casings = borders, labels = text roles, halo/sky =
+     surface.canvas). Land cover, buildings, massing and (0.3.4) light water have
+     no LDS token and are declared here once so no value is approximated in code.
+     These are never data colours and carry no meaning in legends.
+     Water (0.3.4, owner 2026-11-02 “ใน light theme ทำให้ทะเล/water body ดูเหมือนน้ำมากกว่านี้
+     … แต่ยัง clean and quiet”): surface.blue-tint (#E2E9ED) stood 1.08:1 from the ground and
+     read as land; the water is now a quiet blue (CIELAB L 87, C 7, h 247: 1.22:1 from the
+     ground) with a darker shore line (1.26:1 from the water) that draws above the district
+     fill, so the coast reads where a fill meets the sea. Rivers keep --basemap-water-line,
+     the same water tone. Dark keeps surface.blue-tint. tests/map-style.test.js holds the
+     ratios. */
   --basemap-ground: #EEF1EE;
   --basemap-water: #CFDDE7;
   --basemap-water-line: #CBD9E1;
@@ -134,10 +146,8 @@
   --surface-canvas: #11191D;
   --surface-alt: #172126;
   --surface-card: #20292D;
-  /* the projection: the dark record's canvas; the band and the line keep the light record's samples (themePolicy) */
+  /* the projection's ground in the dark theme is the dark canvas; the band and the line keep their HEX */
   --proj-canvas: #11191D;
-  --proj-band: #DAEAEA;
-  --proj-line: #236A5E;
   --surface-raised: #293337;
   --surface-soft: #2B3534;
   --surface-blue-tint: #18333E;

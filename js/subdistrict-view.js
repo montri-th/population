@@ -1,18 +1,9 @@
-import {niceTicks, periodIndex, segmentIndex, shiftPeriod} from './shell/trend.js';
+/**
+ * CityMETER · Population — a subdistrict's months as a trend series, and the age-sex pyramid of any area (data/subdistricts).
+ */
+import {niceTicks, segmentIndex, shiftPeriod} from './shell/trend.js';
+import {esc} from './areas.js';
 import {round3} from './projection-view.js';
-import {deltaBetween} from './trend-view.js';
-
-export function subdistrictProvince(at) {
-  return /^([A-Z]{3})\/S\/\d{6}$/.exec(at)?.[1] ?? null;
-}
-
-export function addressArea(at, names, areas) {
-  if (Object.hasOwn(names, at)) return at;
-  const code = subdistrictProvince(at);
-  if (!code || !Object.hasOwn(names, code)) return 'TH';
-  // A direct link can keep its code while the province file loads.
-  return !areas || Object.hasOwn(areas, at) ? at : code;
-}
 
 export function registeredCount(value) {
   if (!Number.isFinite(value)) return {value: null, state: 'no_data'};
@@ -33,14 +24,6 @@ export function subdistrictTrend(doc, at, area, months) {
     areas: {[at]: subdistrictRows(area, months), [area.d]: doc.areas[area.d]},
     parents: {[at]: area.d},
   };
-}
-
-export function subdistrictTable(file, district, months, from, to) {
-  const last = periodIndex(months.end) - periodIndex(months.start);
-  return Object.entries(file.areas).filter(([, area]) => area.d === district).map(([id, area]) => {
-    const series = {segments: file.segments, rows: subdistrictRows(area, months)};
-    return {id, area, latest: registeredCount(area.tot[last]), change: deltaBetween(series, from, to)};
-  });
 }
 
 export function pyramidBars(bands, selected, comparison) {
@@ -68,19 +51,11 @@ export function coverageText(n, of, L, fmt, unitTh = 'ตำบล') {
   return L(`รวมจาก ${fmt(n)} จาก ${fmt(of)} ${unitTh}`, `Includes ${fmt(n)} of ${fmt(of)} subdistricts`);
 }
 
-export const escapeHtml = value => String(value).replace(/[&<>"']/g, c =>
-  ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
-
-export function areaNameHtml(area, lang) {
-  if (lang === 'en' && !area.en) return `<span lang="th">${escapeHtml(area.th)}</span>`;
-  return escapeHtml(lang === 'en' ? area.en : area.th);
-}
-
 /** `projected` {period, changed} names the round that is a projection: labelled in words, its counts rounded. */
 export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt, month, scope, nameHtml, unitTh = 'ตำบล', projected = null}) {
   const snapshots = [selected, comparison].map(period => {
     const i = index.snapshots.indexOf(period), ahead = projected?.period === period;
-    return {period, ahead, label: escapeHtml(month(period)) + (ahead ? ` · ${L('ประมาณการ', 'projected')}` : ''), values: area?.pyr[i], out: area?.out[i],
+    return {period, ahead, label: esc(month(period)) + (ahead ? ` · ${L('ประมาณการ', 'projected')}` : ''), values: area?.pyr[i], out: area?.out[i],
       coverage: ahead ? '' : coverageText(area?.n?.[i], area?.of, L, fmt, unitTh)};
   });
   const [current, baseline] = snapshots;
@@ -96,10 +71,10 @@ export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt
   const axis = limit === null ? '' : `<div class="pyramid-row pyramid-axis">
     <span><span>${fmt(limit)}</span><span>0</span></span><span>${people}</span>
     <span><span>0</span><span>${fmt(limit)}</span></span></div>`;
-  const plot = snapshots.some(round => round.values) ? `<div class="pyramid-plot" role="img" aria-label="${escapeHtml(label)}">
+  const plot = snapshots.some(round => round.values) ? `<div class="pyramid-plot" role="img" aria-label="${esc(label)}">
     <div class="pyramid-row pyramid-sex"><span>${men}</span><span>${age}</span><span>${women}</span></div>
     ${rows.map(row => `<div class="pyramid-row">${side(row.men, row.compareMen, 'men')}
-      <span class="pyramid-age">${escapeHtml(row.age)}</span>${side(row.women, row.compareWomen, 'women')}</div>`).join('')}
+      <span class="pyramid-age">${esc(row.age)}</span>${side(row.women, row.compareWomen, 'women')}</div>`).join('')}
     ${axis}</div>
     <p class="pyramid-key"><span><i aria-hidden="true"></i>${current.label}</span>
       <span><i class="pyramid-outline" aria-hidden="true"></i>${baseline.label} · ${L('เส้นขอบ', 'outline')}</span></p>` : '';
@@ -107,7 +82,7 @@ export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt
     const excluded = round.out == null ? '' : L(
       `ไม่อยู่ในพีระมิด ${fmt(round.out)} คน (คนสัญชาติอื่น ทะเบียนบ้านกลาง คนระหว่างย้าย และระเบียนที่ไม่มีอายุ)`,
       `Outside the pyramid: ${fmt(round.out)} people (non-Thai nationals, people in the central house register, people transferring registration, and records without an age)`);
-    const shape = L(`อ่านรูปทรงรวม ไม่ใช่ตัวเลขรายแท่ง${projected?.changed ? ' · ใช้สมมติฐานที่เปลี่ยน' : ''}`, `Read the overall shape, not single bars${projected?.changed ? '. Uses the changed assumption' : ''}`);
+    const shape = L(`ดูรูปทรงโดยรวม ไม่ใช่ตัวเลขรายแท่ง${projected?.changed ? ' · ใช้สมมติฐานที่เปลี่ยน' : ''}`, `Read the overall shape, not single bars${projected?.changed ? '. Uses the changed assumption' : ''}`);
     return `<p>${[round.label, round.coverage, round.ahead ? shape : round.values ? excluded : noData].filter(Boolean).join(' · ')}</p>`;
   }).join('');
   const crossesBreak = segments?.length > 1 &&
@@ -120,7 +95,7 @@ export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt
     <colgroup><col></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
     <thead><tr><th rowspan="2" scope="col">${age}</th>${snapshots.map(({label}) => `<th colspan="2" scope="colgroup">${label}</th>`).join('')}</tr>
     <tr><th scope="col">${men}</th><th scope="col">${women}</th><th scope="col">${men}</th><th scope="col">${women}</th></tr></thead>
-    <tbody>${rows.map(({age, men, women, compareMen, compareWomen}) => `<tr><th scope="row">${escapeHtml(age)}</th>
+    <tbody>${rows.map(({age, men, women, compareMen, compareWomen}) => `<tr><th scope="row">${esc(age)}</th>
       ${[men, women, compareMen, compareWomen].map((bar, i) => `<td>${cell(bar.value, snapshots[i >> 1].ahead)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   return {plot, notes: `${notes}${warning}<p>${source} · ${current.label} / ${baseline.label} · ${scope} · ${nameHtml}</p>`, table};
 }

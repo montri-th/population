@@ -1,19 +1,33 @@
-# CityMETER Population · 0.3.0
+# CityMETER Population · 0.4.0
 
-Monthly registered population by age for Thailand, provinces, districts and subdistricts, with age-sex pyramids for every area and a projection to December 2030 tested on past years. The Thai entry is `/`, and the English entry is `/en/`. Paths are relative to the demo deployment directory.
+Where registered people increase or decrease, at which ages and in which generations: every December from 2013 to 2025 as measured, and a tested projection to December 2030, for Thailand, 77 provinces, 928 districts and 7,436 subdistricts. One page in Thai; `?lang=en` reads it in English (`/en/` of earlier releases sends there).
+
+- [Product statement](PRODUCT_STATEMENT.md): the question, who it is for and what the page must do
+- [Data method](DATA_METHOD.md): sources, what the source lacks, the projection, its test and its limits
+- [Rules for changes](AGENTS.md) and [the review record](handoff/VERIFICATION.md)
 
 ## Preview and check
 
-Serve the demo's **parent directory** over HTTP and open `/population/` or `/population/en/`. Use sibling checkouts or static snapshots at `administrativearea/` and `hospital/` for the packs, the published projection and the outlines. Their pins are in [the data method](DATA_METHOD.md). Keep them outside this repository.
+Serve the demo's **parent directory** over HTTP and open `/population/`. The page reads sibling demos by relative address: `administrativearea/` (monthly packs, published projection, province outlines) and `pharmacy/` (district and subdistrict outlines).
 
 ```sh
 npm test
+python3 scripts/build-pages.py                                                       # after adding a module, or with --tag for a release
 python3 scripts/build-latest.py --source /path/to/administrativearea --check
 python3 scripts/build-areas.py --source /path/to/hospital --check
 python3 scripts/build-subdistricts.py --source /path/to/administrativearea --check   # needs the inputs in .cache/subdistricts
 python3 -I scripts/build-projection.py --raw /path/to/answers --crosswalk /path/to/S.json --administrativearea /path/to/administrativearea --check   # needs numpy and the inputs outside Git
-node scripts/check-population.mjs /path/to/administrativearea /path/to/CityMETER /path/to/hospital
+node scripts/check-population.mjs /path/to/administrativearea /path/to/CityMETER /path/to/hospital /path/to/pharmacy
 node /path/to/CityMETER/scripts/check-new-demo.mjs . --family /path/to/administrativearea
 ```
 
-`check-population.mjs` verifies source hashes, latest cells, sums, geography, all five trend documents per pack through the hub trend checker, and every published province and district projection against the method the browser runs. See [handoff](handoff/VERIFICATION.md) for the preview routes and release boundary.
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| `js/app.js` | state, loading, the map, the controls |
+| `js/address.js`, `js/context.js` | the address, and what the page shows for one state (pure) |
+| `js/years.js`, `js/readings.js` | every December of any area, and one December read against another |
+| `js/panel.js`, `js/tray.js`, `js/cohort-view.js`, `js/projection-view.js` | the panel, the tray, the generation and method pictures, the projection's words and chart |
+| `js/projection-model.js` | the projection in the browser, equal to the published figures |
+| `js/shell/` | the family's shared code, byte for byte |

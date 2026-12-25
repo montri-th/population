@@ -4,7 +4,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {aboutText, bandOf, cautions, changedRows, cohortCard, findingText, GROUP_OF, groupOfPyramid, MEASURE_OF, moversHtml, moversOf, newestText, outlookChart, outlookOf, outlookTable,
-  percentText, readSetting, round3, scenarioText, settingOf, sureText, thaiLevels, tilesHtml, untestedText, withheldText, writeSetting} from '../js/projection-view.js';
+  percentText, readSetting, round3, scenarioText, settingOf, sureText, thaiLevels, untestedText, withheldText, writeSetting} from '../js/projection-view.js';
+import {createYears} from '../js/years.js';
 import {GROUPS, RECOMMENDED} from '../js/projection-model.js';
 import {pyramidHtml} from '../js/subdistrict-view.js';
 import {periodLabel} from '../js/shell/trend.js';
@@ -12,12 +13,12 @@ import {periodLabel} from '../js/shell/trend.js';
 const read = path => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url)));
 const index = read('data/projection/TH.json'), doc = read('tests/fixtures/published-projection-KKN.json');
 const measured = read('data/subdistricts/TH.json');
-const provinces = {};
-const province = code => provinces[code] ??= {file: read(`data/projection/${code}.json`), areas: read(`data/subdistricts/${code}.json`).areas};
-const outlook = (at, group = 'tot') => {
-  const p = at === 'TH' ? {} : province(at.slice(0, 3));
-  return outlookOf({index, doc, file: p.file, area: p.areas?.[at], snapshots: measured.snapshots}, at, group);
-};
+const provinces = {}, store = createYears(index, read('data/projection/years.json'));
+function province(code) {
+  if (!provinces[code]) { provinces[code] = {file: read(`data/projection/${code}.json`), areas: read(`data/subdistricts/${code}.json`).areas}; store.addProvince(code, provinces[code].file); }
+  return provinces[code];
+}
+const outlook = (at, group = 'tot') => outlookOf({index, doc, file: at === 'TH' ? null : province(at.slice(0, 3)).file, store}, at, group);
 const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const thai = /[ก-๙]/;
 
@@ -33,7 +34,7 @@ test('the first finding is one sentence: the figure, its range and the change, o
   assert.equal(findingText(outlook('KKN'), 'th'), 'ธ.ค. 2573 คาดว่าจะเหลือราว 1.70 ล้านคน (ช่วง 1.69–1.72 ล้าน) ลดลงราว 57,200 คน หรือ 3.3% จาก ธ.ค. 2568');
   assert.equal(findingText(outlook('KKN'), 'en'), 'Dec 2030: about 1.70 million people (range 1.69–1.72 million), 57,200 or 3.3% fewer than in Dec 2025');
   assert.equal(findingText(outlook('KKN', 'g60'), 'th'), 'ธ.ค. 2573 คาดว่าจะมีคนอายุ 60 ปีขึ้นไปราว 469,000 คน (ช่วง 464,000–473,000) เพิ่มขึ้นราว 74,200 คน หรือ 19% จาก ธ.ค. 2568');
-  assert.match(findingText(outlook('KKN/S/400114'), 'th'), /ราว 56,700 คน \(ช่วง 54,800–58,800\) ใกล้เคียง 55,095 คนเมื่อ ธ\.ค\. 2568 จนยังบอกไม่ได้ว่าจะเพิ่มหรือลด/);
+  assert.match(findingText(outlook('KKN/S/400114'), 'th'), /ราว 56,700 คน \(ช่วง 54,800–58,800\) ใกล้เคียงกับ 55,095 คนเมื่อ ธ\.ค\. 2568 จึงยังบอกไม่ได้ว่าจะเพิ่มหรือลด/);
   for (const at of ['TH', 'KKN', 'KKN/D/4001', 'KKN/S/400114']) for (const g of GROUPS) {
     const o = outlook(at, g);
     assert.equal(o.status, 'projected', `${at} ${g}`);
@@ -42,9 +43,9 @@ test('the first finding is one sentence: the figure, its range and the change, o
   }
 });
 
-test('a subdistrict is read from its own files: measured Decembers from its pyramids, the band of its class', () => {
+test('a subdistrict is read from its own file: every measured December since 2013, the band of its class', () => {
   const o = outlook('KKN/S/400114', 'g0_14'), own = province('KKN').file.areas['KKN/S/400114'];
-  assert.deepEqual(o.months.slice(0, 2).concat(o.months.at(-1)), ['2017-12', '2018-12', '2025-12']);
+  assert.deepEqual(o.months.slice(0, 2).concat(o.months.at(-1)), ['2013-12', '2014-12', '2025-12']);
   assert.equal(o.history.at(-1), 7243);
   assert.equal(o.klass.id, 'sp');
   assert.deepEqual([o.low[4], o.high[4]], bandOf(own.v[1][4], index.bands.g0_14[own.k][4]));
@@ -59,10 +60,9 @@ test('areas that miss the test say why and carry no figure; a small one gives it
   const held = outlook('CBI/S/200401');
   assert.equal(held.status, 'withheld');
   assert.equal(held.value, undefined);
-  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้คลาดกลาง 4\.2%/);
+  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้ครึ่งหนึ่งคลาดเกิน 4\.2%/);
   assert.ok(!thai.test(withheldText(held, index, 'en')));
   assert.ok(!/proj-line|proj-band/.test(outlookChart(held, {lang: 'th'})), 'measured only');
-  assert.match(tilesHtml([held], 'tot', 'th'), /ไม่แสดงประมาณการ/);
   const byDistrict = Object.entries(province('CBI').file.areas).find(([, a]) => a.k === 6 && a.u < 0.03)[0];
   assert.match(withheldText(outlook(byDistrict), index, 'en'), /its district's register moved more than 3\.0% in one year/);
   const small = Object.keys(province('TRT').file.areas).concat(Object.keys(province('PNA').file.areas)).find(id => province(id.slice(0, 3)).file.areas[id].v?.length === 1)
@@ -90,15 +90,15 @@ test('the chart draws a border where measuring stops, the projection dashed on i
   for (const part of ['proj-zone', 'proj-band', 'proj-base', 'proj-line', 'trend-line']) assert.ok(html.includes(part), part);
   assert.match(html, /<div class="proj-sides"[^>]*><span>วัดจริง<\/span><span>ประมาณการ<\/span>/);
   const tips = [...html.matchAll(/data-tip="([^"]*)"/g)].map(m => m[1].split('\n'));
-  assert.equal(tips.length, 14);
-  assert.deepEqual(tips[8], ['ธ.ค. 2568 · วัดจริง', '1,757,961 คน']);
+  assert.equal(tips.length, 18, 'thirteen measured Decembers and five projected ones');
+  assert.deepEqual(tips[12], ['ธ.ค. 2568 · วัดจริง', '1,757,961 คน']);
   assert.deepEqual(tips.at(-1), ['ธ.ค. 2573 · ประมาณการ', 'ราว 1.70 ล้านคน', 'ช่วง 80% 1.69–1.72 ล้าน']);
-  assert.ok(tips[9].at(-1).includes('พ.ย. 2569 · วัดจริง 1,750,753 คน'));
+  assert.ok(tips[13].at(-1).includes('พ.ย. 2569 · วัดจริง 1,750,753 คน'));
   assert.ok(!/2574|2031/.test(text(html)));
   assert.ok(!/#[0-9a-f]{3,6}\b|opacity/i.test(html), 'tokens only');
   assert.ok(!thai.test(outlookChart(o, {lang: 'en'})));
   const table = outlookTable(o, {lang: 'en'});
-  assert.equal((table.match(/<tr[ >]/g) || []).length, 16, 'two headings, nine measured and five projected Decembers');
+  assert.equal((table.match(/<tr[ >]/g) || []).length, 20, 'two headings, thirteen measured and five projected Decembers');
   assert.ok(table.indexOf('Measured') < table.indexOf('1,757,961') && table.indexOf('1,757,961') < table.indexOf('Projection'), 'measured first, then the projection under its own heading');
   assert.equal(newestText(o, '2026-11', 1750753, 'th'), 'พ.ย. 2569 วัดได้จริง 1,750,753 คน ห่างจากเส้นประมาณการ 0.1%');
 });
@@ -134,7 +134,7 @@ test('the ranking orders by people, names the uncertain ones, and every row open
   const ranked = moversOf(rows);
   assert.deepEqual([ranked.up.map(r => r.id), ranked.down.map(r => r.id), ranked.rising, ranked.falling, ranked.of], [['A', 'C'], ['B'], 1, 1, 4]);
   const html = moversHtml(ranked, 'en');
-  assert.equal((html.match(/data-area="/g) || []).length, 3);
+  assert.equal((html.match(/data-action="open"/g) || []).length, 3);
   assert.match(html, /unclear/);
   assert.match(text(html), /A \+500 \+50%/);
   assert.match(text(html), /B −600 −60%/);
@@ -150,13 +150,17 @@ test('the pyramid names the projected round in words, rounds its counts and neve
   assert.ok(!/different counting definitions/.test(html.notes));
 });
 
-test('the generation card compares with the area above and leaves small groups out', () => {
-  const {file} = province('KKN'), {rows, best} = cohortCard(index, file.areas['KKN/S/400111'], file.areas.KKN);
+test('the line breaks where the source starts to hold more places', () => {
+  const lines = html => (html.match(/<polyline class="trend-line"/g) || []).length;
+  assert.equal(lines(outlookChart(outlook('KKN'), {lang: 'th'})), 1 + 1, 'one line and its key');
+  assert.equal(lines(outlookChart({...outlook('KKN'), seams: [{before: 2017}]}, {lang: 'th'})), 2 + 1);
+});
+
+test('the generation finding compares with the area above and leaves small groups out', () => {
+  province('KKN');
+  const {rows, best} = cohortCard(store, 'KKN/S/400111', 'KKN');
   assert.equal(best.id, 'y');
-  assert.equal(best.now, 4177);                       // ต.แดงใหญ่ in the roadmap's card: 4,177 people, 1.45 times, stayed 1.57
+  assert.equal(best.now, 4177);                       // ต.แดงใหญ่ in the roadmap's card: 4,177 people, 1.45 times
   assert.equal(best.quotient.toFixed(2), '1.45');
-  assert.equal(best.stayed.toFixed(2), '1.57');
-  assert.equal(rows.length, 4);
-  const tiny = {b: file.areas.KKN.b.map(() => 1), c: [1, 1, 1, 1]};
-  assert.equal(cohortCard(index, tiny, file.areas.KKN).best, null);
+  assert.ok(rows.every(r => r.now >= 300 || r.id !== best.id));
 });

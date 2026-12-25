@@ -8,9 +8,9 @@ import {GROUPS, groupsOf, kindOf, published} from '../js/projection-model.js';
 import {MEASURES, packMeasure} from '../js/trend-view.js';
 import {isMeasured} from '../js/shell/trend.js';
 
-const [administrativearea, hub, hospital] = process.argv.slice(2);
-if (!administrativearea || !hub || !hospital) {
-  throw new Error('Usage: node scripts/check-population.mjs <administrativearea> <CityMETER> <hospital>');
+const [administrativearea, hub, hospital, pharmacy] = process.argv.slice(2);
+if (!administrativearea || !hub || !hospital || !pharmacy) {
+  throw new Error('Usage: node scripts/check-population.mjs <administrativearea> <CityMETER> <hospital> <pharmacy>');
 }
 const {checkTrend} = await import(pathToFileURL(resolve(hub, 'scripts/check-trend.mjs')));
 const read = path => JSON.parse(readFileSync(new URL(`../data/${path}`, import.meta.url)));
@@ -99,7 +99,16 @@ for (const code of provinces) {
   assert.equal(mapped.length, new Set(mapped).size);
   assert.deepEqual(new Set(mapped), new Set([...areas].filter(id => id.startsWith(`${code}/D/`))));
 }
+// The outlines the page draws: the family's frames in Pharmacy, as they are now (the page reads them live from there).
+let outlines = 0;
+for (const code of provinces) {
+  const frame = JSON.parse(readFileSync(resolve(pharmacy, `data/frames/${code}.json`)));
+  const drawn = (part, kind) => { const ids = frame[part].features.map(f => `${code}/${kind}/${f.properties.id}`); assert.equal(ids.length, new Set(ids).size, `${code} ${part}: an area twice`); outlines += ids.length; return new Set(ids); };
+  assert.deepEqual(drawn('districts', 'D'), new Set([...areas].filter(id => id.startsWith(`${code}/D/`))), `${code}: districts drawn against districts counted`);
+  assert.deepEqual(drawn('areas', 'S'), new Set(Object.keys(read(`projection/${code}.json`).areas).filter(id => kindOf(id) === 'subdistrict')), `${code}: subdistricts drawn against subdistricts counted`);
+}
 
 console.log(`PASS projection: ${projected.toLocaleString('en-US')} published figures reproduced by the browser's method`);
 console.log(`PASS hub check-trend: ${documents} documents, ${points.toLocaleString('en-US')} points`);
 console.log(`PASS ${latest.period}: ${areas.size * MEASURES.length} latest cells; ${Object.keys(freshCount).length} parent sums; province and district geometry keys`);
+console.log(`PASS outlines: ${outlines.toLocaleString('en-US')} districts and subdistricts in the family's frames, each with figures`);

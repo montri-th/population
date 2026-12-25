@@ -1,7 +1,11 @@
-import {chartHtml, chipsOf, isMeasured, numberText, periodIndex, segmentIndex, tableHtml,
-  trendFromPack, TREND_PACK_SCHEMA, TREND_SCHEMA, windowOf} from './shell/trend.js';
+/**
+ * CityMETER · Population — the register month by month since January 2013, from the packs of Administrative Area
+ * (citymeter-trend-pack/1), drawn by the shared trend module js/shell/trend.js.
+ */
+import {provinceOf} from './areas.js';
+import {chartHtml, chipsOf, segmentIndex, tableHtml, trendFromPack, TREND_PACK_SCHEMA, TREND_SCHEMA, windowOf} from './shell/trend.js';
 
-export const CONTEXT_BASE = '../administrativearea/data/trend/population-pack/';
+const CONTEXT_BASE = '../administrativearea/data/trend/population-pack/';
 export const MEASURES = Object.freeze([
   ['population', 'คนในทะเบียนทั้งหมด', 'All registered people'],
   ['population-age-0-14', 'อายุ 0–14 ปี', 'Ages 0–14'],
@@ -10,7 +14,6 @@ export const MEASURES = Object.freeze([
   ['population-female-15-59', 'ผู้หญิงอายุ 15–59 ปี', 'Women aged 15–59'],
 ]);
 
-export const provinceOf = at => at.split('/')[0];
 export const contextFile = at => CONTEXT_BASE + provinceOf(at) + '.json';
 export const comparisonOf = at => at === 'TH' ? [] : [at.includes('/') ? provinceOf(at) : 'TH'];
 
@@ -18,25 +21,6 @@ export function packMeasure(pack, id) {
   if (pack?.schema !== TREND_PACK_SCHEMA) return null;
   const doc = trendFromPack(pack, id);
   return doc?.schema === TREND_SCHEMA && doc.measure?.id === id ? doc : null;
-}
-
-const missing = ['not_yet', 'suppressed', 'out_of_scope', 'no_data'];
-export const noData = Object.freeze({value: null, state: 'no_data'});
-
-export function compactSeries(doc, at) {
-  return {segments: doc.segments, rows: doc.areas[at]};
-}
-
-export function deltaBetween(series, from, to) {
-  if (!series?.rows || periodIndex(from) === null || periodIndex(to) === null || from >= to) return noData;
-  const {rows, segments} = series;
-  const points = [from, to].map(month => rows.find(row => row[0] === month));
-  const gaps = points.map(point => point?.[2] ?? 'no_data').filter(state => !isMeasured(state));
-  if (gaps.length) return {value: null, state: missing.find(state => gaps.includes(state)) || 'no_data'};
-  const first = segmentIndex({segments}, from), last = segmentIndex({segments}, to);
-  if (first < 0 || first !== last) return {value: null, state: 'definition_break'};
-  const value = points[1][1] - points[0][1];
-  return {value, state: value === 0 ? 'measured_zero' : 'measured'};
 }
 
 export function trendBlocks(doc, at, lang, nameOf, {chip = 'all', indexed = at !== 'TH', compare = comparisonOf(at)} = {}) {
@@ -67,4 +51,4 @@ export function trendBlocks(doc, at, lang, nameOf, {chip = 'all', indexed = at !
     indexNotes: [...new Set(indexNotes.map(([, period]) => period).filter(Boolean))]};
 }
 
-export {chipsOf, numberText};
+export {chipsOf};
