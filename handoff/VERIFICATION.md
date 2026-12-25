@@ -1,6 +1,10 @@
 # Population review
 
-Release 0.6.0, published on 25 December 2026 after Administrative Area 0.16.0. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
+Release 0.6.0 was published on 25 December 2026 after Administrative Area 0.16.0; 0.6.1 and 0.6.2 change no data file. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
+
+## No link to GitHub (0.6.2 · cache tag 20261225-r32 · 2026-12-25)
+
+The page and the documents it opens have no link to GitHub (`tests/no-github-link.test.js`). No data file changes.
 
 ## Release 0.6.0 on the public pages (2026-12-25)
 
