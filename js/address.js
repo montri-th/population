@@ -16,7 +16,7 @@ import {GROUP_OF, MEASURE_OF, readSetting, writeSetting} from './projection-view
 import {MEASURES} from './trend-view.js';
 import {SPAN, YEARS} from './years.js';
 
-export const TABS = Object.freeze(['areas', 'generations', 'method']);
+export const TABS = Object.freeze(['areas', 'generations', 'method', 'history']);
 /** Options of the shared codec: `provinceOfDistrict` knows the province of a four-digit district. */
 export const codecOptions = provinceOfDistrict => ({
   dataset: '', levels: ['P', 'D', 'S'], place: {province: 'province', D: 'district', S: 'sub'}, provinceOf: code => provinceOfDistrict(String(code).slice(0, 4)) || '',

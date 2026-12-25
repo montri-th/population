@@ -18,7 +18,7 @@
 import './lang.js';
 import {registerAreaNames} from './lang.js';
 import {createAreas, districtOf, EN, esc, insideWord, kindOf, L, levelWord, parentOf, provinceOf} from './areas.js';
-import {detailPack, frameOf, json, phaseTwoData, placesData, projectionFile, projectionIndex, provinceOutlines, publishedProjection, yearsData} from './data.js';
+import {detailPack, frameOf, historyData, json, phaseTwoData, placesData, projectionFile, projectionIndex, provinceOutlines, publishedProjection, yearsData} from './data.js';
 import {codecOptions, readAddress, writeAddress} from './address.js';
 import {contextOf, mapLevelOf} from './context.js';
 import {GROUPS} from './projection-model.js';
@@ -52,7 +52,7 @@ const month = p => periodLabel(p, LANG_ID), capital = text => text.charAt(0).toU
 
 const state = {
   at: 'TH', group: 'tot', year: SPAN.last, by: 'district', setting: {mig: 'now', births: 'trend'},
-  view3d: false, tableOpen: false, page: 0, tray: false, tab: 'areas', scope: 'here', picked: '', bornIn: null, direction: '', folds: {},
+  view3d: false, tableOpen: false, page: 0, tray: false, tab: 'areas', scope: 'here', picked: '', bornIn: null, direction: '', folds: {}, history: null, historyFailed: false, start: null,
   monthly: {measure: '', chip: 'all', chart: 'auto'}, pyramid: {period: '', compare: '', chosen: false}, playing: 0,
   latest: null, areas: null, index: null, years: null, readings: null, places: null, provincesGeo: null,
   docs: new Map(), files: new Map(), phases: new Map(), frames: new Map(), loading: new Map(),
@@ -111,15 +111,22 @@ function ensureProvince(code) {
 }
 const PARTIAL = {
   subdistricts: ['ข้อมูลรายตำบล', 'บางส่วนของแผงไม่แสดงชื่อตำบล พีระมิด และกราฟรายเดือน', 'Subdistrict data', 'Some parts show no subdistrict names, pyramids or monthly charts'],
-  projection: ['ประมาณการของจังหวัดนี้', 'แผงและแผนที่ไม่แสดงประมาณการและภาพรายรุ่นของพื้นที่ในจังหวัดนี้', 'The projection of this province', 'The panel and the map show no projection and no generations inside this province'],
-  published: ['ช่วงความคลาดเคลื่อนของจังหวัดนี้', 'ไม่แสดงกราฟและช่วงความคลาดเคลื่อนรายอำเภอ', 'The error ranges of this province', 'District charts and ranges are not shown'],
+  projection: ['ประมาณการของจังหวัดนี้', 'แผงและแผนที่ไม่แสดงตัวเลขอนาคตและภาพรายรุ่นของพื้นที่ในจังหวัดนี้', 'The projection of this province', 'The panel and the map show no projection and no generations inside this province'],
+  published: ['ช่วงที่น่าจะเป็นของจังหวัดนี้', 'ไม่แสดงกราฟและช่วงของแต่ละอำเภอ', 'The likely ranges of this province', 'District charts and ranges are not shown'],
   frames: ['ขอบเขตอำเภอและตำบล', 'แผนที่ไม่แสดงอำเภอและตำบล แผงข้อมูลและตารางยังใช้ได้', 'District and subdistrict outlines', 'The map shows no districts or subdistricts; the panel and the table still work'],
   provinces: ['ขอบเขตจังหวัด', 'แผนที่ไม่แสดงจังหวัด แผงข้อมูลและตารางยังใช้ได้', 'Province outlines', 'The map shows no provinces; the panel and the table still work'],
+  history: ['ผลทายอดีต', 'ถาด “แม่นแค่ไหน” ไม่แสดงภาพและตาราง ส่วนอื่นของหน้ายังใช้ได้', 'The past tries', 'The “How accurate” view shows no pictures or tables; the rest of the page still works'],
   places: ['รายชื่ออำเภอและตำบลทั่วประเทศ', 'ค้นหาตำบลและอันดับทั่วประเทศใช้ไม่ได้', 'The nationwide list', 'Subdistrict search and nationwide rankings are not available'],
 };
 function partial(key) {
   const w = PARTIAL[key];
   if (w) dispatchEvent(new CustomEvent('citymeter:partial', {detail: {id: key, label: w[0], effect: w[1], labelEn: w[2], effectEn: w[3]}}));
+}
+/** The long test is read when its view opens, once. */
+async function ensureHistory() {
+  if (state.history || state.historyFailed) return state.history;
+  try { state.history = await historyData(VERSION); } catch (e) { console.warn('Back-test', e); state.historyFailed = true; partial('history'); }
+  return state.history;
 }
 async function ensurePlaces() {
   if (state.places) return state.places;
@@ -167,7 +174,7 @@ function update({fit = false, fromHistory = false, top = false} = {}) {
   renderTray(c);
   renderTable(c);
   document.title = pageTitle(c.at === 'TH' ? 'Population' : c.areas.name(c.at));
-  $('announcement').textContent = c.reading.state === 'loading' ? '' : shortFinding(c);
+  $('announcement').innerHTML = c.reading.state === 'loading' ? '' : findingHtml(c);
   if (!fromHistory) save();
   if (fit) fitView();
 }
@@ -199,10 +206,12 @@ function renderControls(c) {
   $('by-switch').hidden = kindOf(c.at) !== 'province';
   for (const b of $('by-switch').querySelectorAll('button')) { b.textContent = capital(insideWord(provinceOf(c.at), b.dataset.id)); b.setAttribute('aria-pressed', String(b.dataset.id === state.by)); }
 }
+/** The short finding, with the area's name marked as Thai where it has no English one. */
+const findingHtml = c => esc(shortFinding(c)).replace(esc(c.areas.name(c.at, {word: true})), c.areas.html(c.at, {word: true}));
 function renderAha(c) {
   const el = $('map-aha');
   el.hidden = c.reading.state === 'loading';
-  el.innerHTML = el.hidden ? '' : `<div><h2>${esc(shortFinding(c))}</h2></div><button type="button" class="btn" data-action="open-panel">${L('ดูต่อ', 'More')}</button>`;
+  el.innerHTML = el.hidden ? '' : `<div><h2>${findingHtml(c)}</h2></div><button type="button" class="btn" data-action="open-panel">${L('ดูต่อ', 'More')}</button>`;
 }
 
 /* ---------- the folded parts of the panel ---------- */
@@ -220,7 +229,7 @@ function fillPyramid(c) {
   const view = pyramidHtml(ahead ? {...index, snapshots: rounds} : index, ahead ? {...area, pyr: [...area.pyr, ahead.values], out: [...area.out, null]} : area, period, compare, c.at.includes('/') ? null : file.pyramidSegments,
     {L, fmt: num, month, scope: levelWord(c.at), nameHtml: c.areas.html(c.at), unitTh: subdistrictWord(c.at), projected: ahead});
   const options = on => rounds.map(r => optionHtml(r, r === ahead?.period ? `${month(r)} · ${L('ประมาณการ', 'projected')}` : month(r), r === on)).join('');
-  write(body, `<div class="pyramid-controls"><label>${L('แท่ง', 'Bars')}<select id="pyramid-period">${options(period)}</select></label><label>${L('เส้นขอบ', 'Outline')}<select id="pyramid-compare">${options(compare)}</select></label></div>${view.plot}<div class="pyramid-notes">${view.notes}</div>
+  write(body, `<div class="pyramid-controls"><label>${L('ปีที่ดู (แท่ง)', 'Year (bars)')}<select id="pyramid-period">${options(period)}</select></label><label>${L('เทียบกับ (เส้นขอบ)', 'Against (outline)')}<select id="pyramid-compare">${options(compare)}</select></label></div>${view.plot}<div class="pyramid-notes">${view.notes}</div>
 <details class="trend-table-fold"><summary>${L('ดูเป็นตาราง', 'View as a table')}</summary><div class="table-scroll">${view.table}</div></details>`);
 }
 const pyramidValues = ages => [0, 101].flatMap(sex => Array.from({length: 21}, (_, b) => { let n = 0; for (let a = b * 5; a < Math.min(b * 5 + 5, 101); a++) n += ages[sex + a]; return Math.round(n); }));
@@ -240,11 +249,11 @@ async function fillMonthly(c) {
     const chips = chipsOf(doc, at), on = chips.includes(chip) ? chip : 'all', indexed = at !== 'TH' && chart !== 'count', compare = sub ? [area.d] : comparisonOf(at);
     const blocks = trendBlocks(doc, at, LANG_ID, id => state.areas.name(id), {chip: on, indexed, compare});
     const names = {'1y': L('1 ปี', '1 year'), '5y': L('5 ปี', '5 years'), '10y': L('10 ปี', '10 years'), all: L('ทั้งหมด', 'All')}, read = dateLabel(state.latest.retrievedAt[measure][provinceOf(at)], LANG_ID);
-    const html = `<div class="chart-tools">${sub ? '' : `<label>${L('นับใคร', 'Who is counted')}<select id="monthly-measure">${MEASURES.map(([id, th, en]) => optionHtml(id, L(th, en), id === measure)).join('')}</select></label>`}${at === 'TH' ? '' : `<label>${L('แกน', 'Axis')}<select id="monthly-chart">${optionHtml('auto', L('ดัชนี เทียบพื้นที่ที่ใหญ่กว่า', 'Index, beside the larger area'), indexed)}${optionHtml('count', L('จำนวนคน', 'People'), !indexed)}</select></label>`}</div>
-${blocks?.chart ? (indexed ? blocks.chart.replace(L('ดัชนี: ค่าปีแรกของแต่ละเส้น = 100', 'Index: the first year of each line = 100'), L('ดัชนี 100 ณ เดือนฐานร่วมของแต่ละช่วงนิยาม', 'Index 100 in each definition’s common base month')) : blocks.chart) : `<p class="hint">${L('ไม่มีค่าที่วัดได้ในช่วงนี้', 'No measured values in this period')}</p>`}
+    const html = `<div class="chart-tools">${sub ? '' : `<label>${L('นับใคร', 'Who is counted')}<select id="monthly-measure">${MEASURES.map(([id, th, en]) => optionHtml(id, L(th, en), id === measure)).join('')}</select></label>`}${at === 'TH' ? '' : `<label>${L('ดูเป็น', 'Show')}<select id="monthly-chart">${optionHtml('auto', L('เทียบกับพื้นที่ใหญ่กว่า เริ่มที่ 100', 'Beside the larger area, from 100'), indexed)}${optionHtml('count', L('จำนวนคน', 'People'), !indexed)}</select></label>`}</div>
+${blocks?.chart ? (indexed ? blocks.chart.replace(L('ดัชนี: ค่าปีแรกของแต่ละเส้น = 100', 'Index: the first year of each line = 100'), L('ทุกเส้นเริ่มที่ 100 เท่ากัน', 'Every line starts at 100')) : blocks.chart).replaceAll('นิยามเปลี่ยนตั้งแต่', 'วิธีนับเปลี่ยนตั้งแต่') : `<p class="hint">${L('ไม่มีข้อมูลในช่วงนี้', 'No figures in this period')}</p>`}
 <div class="trend-chips" role="group" aria-label="${L('ช่วงกราฟ', 'Chart period')}">${chips.map(id => `<button type="button" class="trend-chip" data-action="range" data-id="${id}" aria-pressed="${id === on}">${names[id]}</button>`).join('')}</div>
 ${blocks?.table ? `<details class="trend-table-fold"><summary>${L('ดูเป็นตาราง', 'View as a table')}</summary>${blocks.table}</details>` : ''}
-<p class="hint">${sub ? L('รายเดือนของตำบลมีเฉพาะยอดทั้งหมด', 'By month a subdistrict has its total only') : L('ยอดทั้งหมดรวมคนสัญชาติอื่น ทะเบียนบ้านกลาง และคนระหว่างย้าย', 'The total also holds non-Thai nationals, the central house register and people moving')} · ${L('ทะเบียนราษฎร ผ่านแพ็ก Administrative Area', 'Civil registration via the Administrative Area pack')} · ${L('อ่าน', 'read')} ${esc(read)}</p>`;
+<p class="hint">${sub ? L('ระดับตำบลมีรายเดือนเฉพาะยอดรวม', 'By month a subdistrict has its total only') : L('ยอดนี้รวมคนสัญชาติอื่น ทะเบียนบ้านกลาง และคนที่กำลังย้าย', 'This total also holds non-Thai nationals, the central house register and people moving')} · ${L('ทะเบียนราษฎร ผ่านชุดข้อมูล Administrative Area', 'Civil registration via the Administrative Area dataset')} · ${L('อ่าน', 'read')} ${esc(read)}</p>`;
     monthlyCache.key = key; monthlyCache.html = html;
     write($('monthly-body'), html);
   } catch (e) {
@@ -291,8 +300,8 @@ function renderLegend(c) {
   const say = count ? L(`41 ระดับสีตามลำดับจำนวนคน ต่ำสุด ${num(model.min)} สูงสุด ${num(model.max)}`, `41 colours by rank of the number of people, from ${num(model.min)} to ${num(model.max)}`)
     : L(`41 ระดับสีรอบศูนย์ ส้ม = ลด เขียว = เพิ่ม ปลายทั้งสองข้าง ${share1(-(model.limit || 0))} และ ${share1(model.limit || 0)}`, `41 colours around zero: orange is a loss, green a gain; the ends stand for ${share1(-(model.limit || 0))} and ${share1(model.limit || 0)}`);
   const key = (cls, text) => `<span class="legend-step legend-state"><i class="${cls}" aria-hidden="true"></i>${esc(text)}</span>`;
-  $('legend-body').innerHTML = `${c.mapAreas.length ? rampLegendHTML(model, say) || `<span class="hint">${L('ไม่มีค่าที่แสดงได้', 'Nothing can be shown')}</span>` : `<span class="hint">${L('กำลังโหลดพื้นที่ย่อย…', 'Loading the areas inside…')}</span>`}${marks.hidden ? key('legend-soft', L('ไม่แสดงประมาณการ', 'no projection shown')) : ''}${marks.none ? key('legend-nodata', L('ไม่มีข้อมูลของปีนี้', 'no data for this year')) : ''}`;
-  requestAnimationFrame(() => spaceTicks($('map-legend')));
+  $('legend-body').innerHTML = `${c.mapAreas.length ? rampLegendHTML(model, say) || `<span class="hint">${L('ยังไม่มีค่าให้แสดง', 'Nothing to show yet')}</span>` : `<span class="hint">${L('กำลังโหลดพื้นที่ย่อย…', 'Loading the areas inside…')}</span>`}${marks.hidden ? key('legend-soft', L('ยังคาดได้ไม่แม่นพอ', 'not accurate enough to show')) : ''}${marks.none ? key('legend-nodata', L('ไม่มีข้อมูลปีนี้', 'no figures for this year')) : ''}`;
+  requestAnimationFrame(() => { seatLegend(); spaceTicks($('map-legend')); });
 }
 /** A tick whose label would touch its neighbour on this ramp's actual width steps aside; the last one always stays. */
 function spaceTicks(root) {
@@ -343,7 +352,7 @@ function tipText(c, r) {
   if (r.kind === 'count') return r.value === null ? L('ไม่มีข้อมูล', 'no data') : `${who} ${num(r.value)} ${L('คน', 'people')}`;
   const d = directionOf(r);
   if (d === 'none') return L(`ไม่มีข้อมูล ${december(c.year)}`, `no data for ${december(c.year)}`);
-  if (d === 'hidden') return L('ไม่แสดงประมาณการ', 'no projection shown');
+  if (d === 'hidden') return L('ยังคาดได้ไม่แม่นพอ จึงไม่แสดง', 'not accurate enough to show');
   const ahead = r.kind === 'ahead';
   return `${who} ${share1(r.share)} · ${num(r.before)} → ${ahead ? L('ราว ', 'about ') : ''}${people(r.after, ahead ? c.year : SPAN.base)}${d === 'unclear' ? L(' · ยังไม่ชัดว่าเพิ่มหรือลด', ' · too close to call') : ''}`;
 }
@@ -424,6 +433,7 @@ function trackAttribution(map) {
     panel.classList.toggle('is-attrib-compact', folded);
     const legend = $('map-legend');
     panel.classList.toggle('is-legend-lifted', !mobilePortrait() && !folded && box.width > 0 && Boolean(legend.offsetWidth) && legend.getBoundingClientRect().right > box.left - 4);
+    seatLegend();
     state.labels?.layout();
     spaceTicks(legend);
   };
@@ -505,6 +515,7 @@ function renderTray(c) {
   $('insights').classList.toggle('is-collapsed', !state.tray);
   document.querySelector('.map-panel').classList.toggle('is-under-tray', state.tray);
   $('insights').dataset.tab = state.tab;
+  if (state.tray) $(`tab-${state.tab}`).scrollIntoView({block: 'nearest', inline: 'nearest'});
   $('toggle-insights').setAttribute('aria-expanded', String(state.tray));
   $('toggle-insights').textContent = state.tray ? L('ย่อ', 'Hide') : L('เปิดกราฟ', 'Open');
   const ownYear = state.tray && state.tab === 'generations';
@@ -514,6 +525,7 @@ function renderTray(c) {
   $('chart').setAttribute('aria-labelledby', `tab-${state.tab}`);
   if (!state.tray) { $('chart').replaceChildren(); return; }
   if (state.tab === 'areas' && c.at === 'TH' && c.scope !== 'here' && !state.places) ensurePlaces().then(() => renderTray(ctx()));
+  if (state.tab === 'history' && !state.history && !state.historyFailed) ensureHistory().then(() => renderTray(ctx()));
   const chart = $('chart'), y = chart.scrollTop, same = chart.dataset.tab === state.tab;
   write(chart, view.html);
   chart.dataset.tab = state.tab;
@@ -532,7 +544,15 @@ function openTray(open, {tab = state.tab, focus = false} = {}) {
 /** The tray's live height lifts the legend, the dock, the table and the map's own controls above it (the family's rule). */
 function syncTray() {
   document.documentElement.style.setProperty('--bottom-panel-height', `${Math.round($('insights').getBoundingClientRect().height)}px`);
+  seatLegend();
   state.labels?.layout();
+}
+/** Over a tall tray the map is short: the legend lets go of its slider and its key before it reaches the toolbar. */
+function seatLegend() {
+  const legend = $('map-legend');
+  legend.classList.remove('is-tight');
+  if (mobilePortrait() || !legend.offsetHeight) return;
+  legend.classList.toggle('is-tight', legend.getBoundingClientRect().top < document.querySelector('.map-toolbar').getBoundingClientRect().bottom + 8);
 }
 function renderTable(c) {
   $('results').hidden = !state.tableOpen;
@@ -546,7 +566,7 @@ function renderTable(c) {
   $('page-label').textContent = `${num(state.page + 1)} / ${num(pages)}`;
   $('prev-page').disabled = state.page === 0;
   $('next-page').disabled = state.page >= pages - 1;
-  $('table-hint').textContent = `${GROUP_WORDS[c.group].tile} · ${spanText(c.year)} · ${L('เรียงตามค่าบนแผนที่ กดชื่อเพื่อเปิดพื้นที่ ตารางนี้ใช้อ่านแทนแผนที่ได้ครบ', 'in the order of the map; press a name to open it; it says everything the map says')}`;
+  $('table-hint').textContent = `${GROUP_WORDS[c.group].tile} · ${spanText(c.year)} · ${L('เรียงเหมือนแผนที่ กดชื่อเพื่อเปิดพื้นที่', 'in the order of the map; press a name to open it')}`;
 }
 
 /* ---------- controls ---------- */
@@ -578,6 +598,7 @@ function onAction(event) {
     open: () => open(id), group: () => choose({group: id, monthly: {...state.monthly, measure: ''}}), by: () => choose({by: id, direction: ''}), direction: () => choose({direction: state.direction === id ? '' : id}),
     tray: () => openTray(!(state.tray && state.tab === id && b.closest('.insight-heading')), {tab: id, focus: true}), scope: () => { state.scope = id; renderTray(ctx()); },
     'pick-generation': () => { state.picked = state.picked === id ? '' : id; renderTray(ctx()); },
+    start: () => { if (id) { state.start = Number(id); renderTray(ctx()); $('chart').querySelector('button[data-action="start"]:not([disabled])')?.focus({preventScroll: true}); } },
     'born-back': () => stepBorn(-1), 'born-on': () => stepBorn(1),
     'assume-reset': () => choose({setting: {mig: 'now', births: 'trend'}}), range: () => { state.monthly.chip = id; fillMonthly(ctx()); },
     play, 'open-panel': openMobilePanel, help: () => openHelp(id),

@@ -2,15 +2,15 @@
   "schemaVersion": "1.0.0",
   "documentType": "product-brief",
   "productId": "citymeter-population",
-  "productVersion": "0.4.0",
-  "releaseTag": "20261225-r3",
+  "productVersion": "0.5.0",
+  "releaseTag": "20261225-r6",
   "repository": "https://github.com/montri-th/population",
   "liveUrl": "https://montri-th.github.io/population/",
   "group": {
     "value": "Living"
   },
   "delivery": {
-    "cacheTag": "?v=20261225-r3",
+    "cacheTag": "?v=20261225-r6",
     "status": "release candidate",
     "routes": {
       "th": "./",
@@ -32,8 +32,28 @@
     "base": "2025-12",
     "generations": {
       "scheme_id": "lds-report-r2",
-      "gate": "proposal of this build: median miss within 3 % five years ahead, 8 % for Silent and Beta",
+      "gate": "median miss within 3 % five years ahead, 8 % for Silent and Beta (set by the owner of the demo, 2026-12-25)",
       "notShown": "by class, data/projection/TH.json generations.shown"
+    },
+    "longTest": {
+      "file": "data/register/history.json",
+      "level": "country and provinces",
+      "starts": "December 2000 to December 2024 (21 with five years)",
+      "fiveYearsAheadAllAges": {
+        "starts2000_2009": {
+          "cases": 760,
+          "medianMiss": 0.0156,
+          "straightLine": 0.012,
+          "insidePageRange": 0.29
+        },
+        "starts2010_2020": {
+          "cases": 843,
+          "medianMiss": 0.0042,
+          "straightLine": 0.0113,
+          "insidePageRange": 0.76
+        }
+      },
+      "reading": "the page's 80 % range is narrower than this record, above all for 60 and over (48 % inside, starts 2010–2020)"
     }
   },
   "updatedOn": "2026-12-25",
@@ -54,14 +74,17 @@
     "source": "CityMETER production · population (civil registration)",
     "read": "2026-12-13 (packs of Administrative Area) and 2026-12-17 (subdistrict detail)",
     "time": "December 2013–2025 measured; monthly to November 2026",
-    "boundary": "CityMETER production base: 77 provinces, 928 districts, 7,436 subdistricts"
+    "boundary": "CityMETER production base: 77 provinces, 928 districts, 7,436 subdistricts",
+    "fill": "Department of Provincial Administration · registered population by single age (one file per province, December), read 2026-12-25: data/register/fill.json"
   },
   "states": {
     "withheld": "353 subdistricts whose register moved 3 % or more in one base year: no projection",
     "small": "17 subdistricts under 1,000 people: the total only",
     "unclear": "December 2025 lies inside the 80 % range: no direction is named",
-    "missing": "Bang Na and Bang Bon before December 2017 and one subdistrict of Uttaradit before December 2015 are not in the source; earlier years are compared without them",
-    "redrawn": "five แขวง of Bangkok show nothing before December 2017"
+    "missing": "a part of Sam Krathai (Prachuap Khiri Khan) before December 2023 is not in production; earlier years are compared without it",
+    "redrawn": "five แขวง of Bangkok show nothing before December 2017",
+    "filled": "Bang Na and Bang Bon (December 2013 to 2016, and 953 people of 2017) and Tha Faek, Uttaradit (December 2013 and 2014) come from the register's own files; the panel names those Decembers",
+    "created": "thirteen แขวง of Bangkok counted on their own from December 2017 show nothing before"
   },
   "nonMapReading": "the table and the comparison list under the map: the same areas, order and figures; a table behind every chart",
   "languages": [

@@ -28,11 +28,11 @@ test('pyramid pairs the 21 male and female bands and uses one linear scale for b
 
 test('coverage appears only for an incomplete aggregate and supports both languages', () => {
   assert.equal(coverageText(0, 10, th => th, String), '');
-  assert.equal(coverageText(3, 10, th => th, String), 'รวมจาก 3 จาก 10 ตำบล');
-  assert.equal(coverageText(7423, 7436, (_, en) => en, n => n.toLocaleString('en')), 'Includes 7,423 of 7,436 subdistricts');
+  assert.equal(coverageText(3, 10, th => th, String), 'มีข้อมูล 3 จาก 10 ตำบล');
+  assert.equal(coverageText(7423, 7436, (_, en) => en, n => n.toLocaleString('en')), '7,423 of 7,436 subdistricts have figures');
   assert.equal(coverageText(10, 10, th => th, String), '');
   assert.equal(coverageText(undefined, undefined, th => th, String), '');
-  assert.equal(coverageText(167, 180, th => th, String, subdistrictWord('BKK')), 'รวมจาก 167 จาก 180 แขวง');
+  assert.equal(coverageText(167, 180, th => th, String, subdistrictWord('BKK')), 'มีข้อมูล 167 จาก 180 แขวง');
   assert.equal(subdistrictWord('TH'), 'ตำบลและแขวง');
   assert.equal(subdistrictWord('UTT/D/5301'), 'ตำบล');
 });

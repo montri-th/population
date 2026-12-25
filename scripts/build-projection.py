@@ -23,6 +23,13 @@ Generations (years of birth) are the same projection read along the birth year. 
 generation has at the base are carried to every start of the back-test, so Gen Z (13-28 at the base) is tested on the people
 who were 13-28 then. A generation that misses its limit at a level or in a class is not shown there.
 
+Rows the register has and production does not (data/register/fill.json, built from the register's own files by
+scripts/build-history.py) complete the measured Decembers and nothing else: a subdistrict's early Decembers become its own, and a
+district whose subdistricts do not add up to the register's row keeps the rest beside them (field `x`), so the district, its
+province and the country count what the register counted. No projection, parameter or test reads the rest of a district, and
+no filled December lies inside a base year. A part production leaves out of a subdistrict before a December is not added to the
+earlier years: it becomes a hole, and the page compares those years without it.
+
 Outputs: data/projection/TH.json (index, country parameters, bands), data/projection/<PROVINCE>.json (parameters, projected figures and
 every measured December by single age), data/projection/years.json (the country and the provinces by December), data/places.json (every
 district and subdistrict in three Decembers, for the search and the nationwide lists), data/projection/backtest.json and
@@ -42,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'data/projection'
 PLACES = ROOT / 'data/places.json'
 FIXTURE = ROOT / 'tests/fixtures/projection-golden.json'
+FILL = ROOT / 'data/register/fill.json'
 AA_COMMIT = '0199b71ff13886e56c073aa553f09140ad888219'
 AA_DIR, AA_BACKTEST = 'data/trend/population-projection', 'data/trend/population-projection-backtest.json'
 SCHEMA = 'citymeter-population-projection/1'
@@ -247,6 +255,39 @@ def read_answers(raw, crosswalk):
     order = np.argsort(codes)
     pick = lambda x: np.array(x)[order]
     return receipts, [codes[i] for i in order], pick(dec), pick(have), pick(now), pick(men), pick(women)
+
+
+def register_fill(codes, dec, have):
+    """The register's own rows where production has none (data/register/fill.json). A subdistrict's rows go into its Decembers
+    here; a district's whole rows and the gaps are returned for the measured figures: {district: {year: [sex, 101]}} and
+    {subdistrict: before, label, in, first, base}. A December production already has is never replaced."""
+    doc = json.loads(FILL.read_text('utf-8'))
+    row = lambda v: np.array(v, np.int64).reshape(2, 101)
+    for at, sub in doc['subdistricts'].items():
+        for month, v in sub['rows'].items():
+            si, y = codes.index(at), int(month[:4]) - FIRST
+            if have[si, y] or FIRST + y >= STARTS[0] - WINDOW_SUB:
+                raise SystemExit(f'{at} {month}: production has this December, or it is a base year of the projection or of its test')
+            dec[si, y], have[si, y] = row(v), True
+    districts = {at: {int(month[:4]): row(v) for month, v in d['rows'].items()} for at, d in doc['districts'].items()}
+    gaps = {at: {'before': int(g['before'][:4]), 'label': g['label'], 'in': g['in'], 'first': row(g['rows'][g['before']]).sum(0), 'base': row(g['rows'][f'{BASE}-12']).sum(0)}
+            for at, g in doc['gaps'].items()}
+    fill = {'th': doc['source']['name'], 'en': doc['source']['nameEn'], 'site': doc['source']['site'], 'retrieved': doc['source']['retrieved'],
+            'subdistricts': {at: sorted(int(month[:4]) for month in sub['rows']) for at, sub in doc['subdistricts'].items()}}
+    return fill, districts, gaps
+
+
+def rest_of_districts(world, districts):
+    """[district, year, sex, 101]: the people of a district's register row that its subdistricts do not hold, for the measured figures only."""
+    rest = np.zeros_like(world.D)
+    for at, rows in districts.items():
+        di = world.districts.index(at)
+        for year, whole in rows.items():
+            left = whole - world.D[di, year - FIRST]
+            if (left < 0).any() or not left.any() or year >= BASE:
+                raise SystemExit(f'{at} {year}: the register row does not hold its subdistricts, adds nothing, or is the base')
+            rest[di, year - FIRST] = left
+    return rest
 
 
 def special_population(men, women):
@@ -585,23 +626,28 @@ def golden(world, i0):
                             'country': [[ints(nat[i, x]) for x in (0, 1)] for i in range(i0 - 5, i0 + 1)]}}
 
 
-def register_history(world, i0):
+def register_history(world, i0, rest, gaps):
     """Measured Decembers that do not cover today's area. A subdistrict that starts later either split from a neighbour, whose count
     falls by more than SPLIT in that December while the district goes on (`redrawn`: the neighbour's figures before it are on another
-    outline), or its people are simply not in the source before (`holes`: the areas above it lack them, so a comparison leaves them
-    out at both ends). A hole holds the people of its parts by single age in their first December and at the base."""
-    n, d = world.S.sum((2, 3)), world.D.sum((2, 3))
-    redrawn, gone = {}, {}
+    outline), or was drawn inside a district the register counted whole before (the district keeps those people beside its
+    subdistricts, `rest_of_districts`); both are `created` that December. Otherwise its people are simply not in the source before
+    (`holes`: the areas above it lack them, so a comparison leaves them out at both ends). A hole holds the people of its parts by
+    single age in their first December and at the base. A gap of the register's fill, a part of one subdistrict, is a hole with a
+    label of its own in place of parts."""
+    n, d = world.S.sum((2, 3)), (world.D + rest).sum((2, 3))
+    redrawn, created, gone = {}, {}, {}
     for i in np.where(~world.have.all(1))[0]:
         first, home = int(np.argmax(world.have[i])), world.s2d[i]
         if not world.have[i, first:].all():
             raise SystemExit(f'{world.codes[i]}: a December is missing after its first one')
         split = [j for j in np.where((world.s2d == home) & world.have[:, first - 1])[0] if n[j, first] < (1 - SPLIT) * n[j, first - 1]]
-        if not split:
+        if not split and not rest[home, :first].any((1, 2)).all():
             gone.setdefault((FIRST + first, int(world.d2p[home])), []).append(int(i))
-        elif abs(d[home, first] / d[home, first - 1] - 1) > STEADY:
-            raise SystemExit(f'{world.districts[home]}: the district does not go on when {world.codes[i]} splits')
+            continue
+        if abs(d[home, first] / d[home, first - 1] - 1) > STEADY:
+            raise SystemExit(f'{world.districts[home]}: the district does not go on when {world.codes[i]} starts')
         redrawn.update({world.codes[j]: FIRST + first for j in split})
+        created[world.codes[i]] = FIRST + first
     holes = []
     for (before, pi), subs in sorted(gone.items(), key=lambda kv: (-n[kv[1], i0].sum(), kv[0])):
         homes = sorted({int(world.s2d[i]) for i in subs})
@@ -610,26 +656,56 @@ def register_history(world, i0):
         ages = world.S[subs].sum((0, 2))
         holes.append({'before': before, 'parts': parts, 'in': ['TH', world.provinces[pi]] + [world.districts[h] for h in homes if h not in whole],
                       'first': ints(ages[before - FIRST]), 'base': ints(ages[i0])})
-    return holes, dict(sorted(redrawn.items()))
+    for at, gap in sorted(gaps.items()):
+        si, b = world.codes.index(at), gap['before'] - FIRST
+        if abs((n[si, b] - n[si, b - 1]) - gap['first'].sum()) > 0.05 * gap['first'].sum() or (world.S[si, b].sum(0) < gap['first']).any():
+            raise SystemExit(f'{at}: the count does not rise by the part production starts to hold in {gap["before"]}')
+        holes.append({'before': gap['before'], 'parts': [], 'label': gap['label'], 'in': gap['in'], 'first': ints(gap['first']), 'base': ints(gap['base'])})
+    return holes, dict(sorted(redrawn.items())), dict(sorted(created.items()))
 
 
-def years_file(world, i0):
-    """The country and the provinces every December: measured by single age (country) and by group, and by generation to the last projected one."""
-    holes, redrawn = register_history(world, i0)
+def filled_areas(world, rest, subs):
+    """{area: Decembers whose measured figure holds rows taken from the register's own files}: the area filled and every area above it,
+    where those rows are a thousandth of the area's people or more (the page names them beside the figure; smaller ones are in the method)."""
+    S, D, P, T = world.S.sum((2, 3)), (world.D + rest).sum((2, 3)), (world.P + add_up(rest, world.d2p, len(world.provinces))).sum((2, 3)), (world.T + rest.sum(0)).sum((1, 2))
+    added, total = {}, {'TH': T}
+    def add(at, people, yi, whole):
+        added.setdefault(at, np.zeros(len(YEARS)))[yi] += people
+        total[at] = whole
+    for di, yi in zip(*np.where(rest.any((2, 3)))):
+        pi, people = world.d2p[di], rest[di, yi].sum()
+        add(world.districts[di], people, yi, D[di]); add(world.provinces[pi], people, yi, P[pi]); add('TH', people, yi, T)
+    for at, years in subs.items():
+        si = world.codes.index(at)
+        di, pi = world.s2d[si], world.d2p[world.s2d[si]]
+        for year in years:
+            yi, people = year - FIRST, S[si, year - FIRST]
+            add(at, people, yi, S[si]); add(world.districts[di], people, yi, D[di]); add(world.provinces[pi], people, yi, P[pi]); add('TH', people, yi, T)
+    return {at: [FIRST + int(yi) for yi in np.where(v >= total[at] / 1000)[0] if v[yi] > 0] for at, v in sorted(added.items())}
+
+
+def years_file(world, i0, rest, gaps, fill):
+    """The country and the provinces every December: measured by single age (country) and by group, and by generation to the last projected one.
+    Measured figures hold the rest of the districts the register counted and production does not (`rest_of_districts`)."""
+    holes, redrawn, created = register_history(world, i0, rest, gaps)
     t, p, _, _ = world.upper(i0, HORIZON)
+    T, P = world.T + rest.sum(0), world.P + add_up(rest, world.d2p, len(world.provinces))
     span = list(range(FIRST, BASE + 1))
-    gens = lambda P, X: [ints(born(P[y - FIRST].sum(0).astype(float), y)) for y in span] + [ints(born(X[h].sum(0), BASE + 1 + h)) for h in range(HORIZON)]
+    gens = lambda M, X: [ints(born(M[y - FIRST].sum(0).astype(float), y)) for y in span] + [ints(born(X[h].sum(0), BASE + 1 + h)) for h in range(HORIZON)]
     return {
         'schema': 'citymeter-population-years/1', 'label': {'th': 'ประมาณการ', 'en': 'Projection'},
         'measured': [f'{y}-12' for y in span], 'modelled': [f'{BASE + 1 + h}-12' for h in range(HORIZON)],
         'groups': list(GROUPS), 'generations': list(GENERATIONS),
         'fields': {'ages': 'country: people by single age 0–100 (100 = 100 and over) each measured December', 'g': 'people by group each measured December',
                    'c': 'people by generation each measured December, then each projected one',
-                   'holes': 'people the source does not have before a December: the parts, the areas above that lack them, and the parts by single age in their first December and at the base',
-                   'redrawn': 'subdistrict: the first December on today\'s outline; before it the count holds a neighbour that split off'},
-        'holes': holes, 'redrawn': redrawn,
-        'country': {'ages': [ints(world.T[y - FIRST].sum(0)) for y in span], 'g': [ints(groups(world.T[y - FIRST].astype(float))) for y in span], 'c': gens(world.T, t[0])},
-        'provinces': {code: {'g': [ints(groups(world.P[i, y - FIRST].astype(float))) for y in span], 'c': gens(world.P[i], p[i])} for i, code in enumerate(world.provinces)},
+                   'holes': 'people the source does not have before a December: the parts (or the label of a part of one subdistrict), the areas that lack them, and the parts by single age in their first December and at the base',
+                   'redrawn': 'subdistrict: the first December on today\'s outline; before it the count holds a neighbour that split off',
+                   'created': 'subdistrict: its first December; before it the register counted its people in a neighbour or in the district as a whole',
+                   'filled': 'area: the Decembers whose measured figure holds rows taken from the register\'s own files (register) where production has none, when they are a thousandth of its people or more'},
+        'register': {'file': '../register/fill.json', **fill},
+        'holes': holes, 'redrawn': redrawn, 'created': created, 'filled': filled_areas(world, rest, fill['subdistricts']),
+        'country': {'ages': [ints(T[y - FIRST].sum(0)) for y in span], 'g': [ints(groups(T[y - FIRST].astype(float))) for y in span], 'c': gens(T, t[0])},
+        'provinces': {code: {'g': [ints(groups(P[i, y - FIRST].astype(float))) for y in span], 'c': gens(P[i], p[i])} for i, code in enumerate(world.provinces)},
     }
 
 
@@ -656,7 +732,9 @@ def places_file(world, value, k, i0, ranges):
 
 def build(args):
     receipts, codes, dec, have, now, men, women = read_answers(args.raw, args.crosswalk)
+    fill, whole_districts, gaps = register_fill(codes, dec, have)
     world, i0 = World(codes, dec, have), BASE - FIRST
+    rest = rest_of_districts(world, whole_districts)
     if not have[:, i0 - WINDOW_SUB:].all() or not (add_up(dec, world.s2d, len(world.districts)) == world.D).all():
         raise SystemExit('a December of the base years is missing')
     special, cycle = special_population(men, women)
@@ -703,7 +781,8 @@ def build(args):
         areas[code] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[pi]) for x in rp]}
         for di in np.where(world.d2p == pi)[0]:
             b, d, e = params(world.D[[di]], i0, WINDOW_UP)
-            areas[world.districts[di]] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[di]) for x in rd], 's': [g10(g_sub[di]), g10(srb_sub[di])]}
+            areas[world.districts[di]] = {'b': b, 'd': d, 'e': e, 'r': [g10(x[di]) for x in rd], 's': [g10(g_sub[di]), g10(srb_sub[di])],
+                                          **({'x': {str(FIRST + yi): ints(rest[di, yi].sum(0)) for yi in np.where(rest[di].any((1, 2)))[0]}} if rest[di].any() else {})}
         inside = np.where(world.d2p[world.s2d] == pi)[0]
         for si in inside:
             b, d, e = params(world.S[[si]], i0, WINDOW_SUB)
@@ -734,6 +813,7 @@ def build(args):
                    'e': 'numerators minus denominators', 'r': 'births per woman aged 15–49 at the base (province and district: with its yearly trend and the share of boys)',
                    's': 'district: the trend and the share of boys its subdistricts take', 'k': 'class of a subdistrict (see classes)', 'f': 'sign of a special population',
                    'u': 'largest yearly change in the base years', 'v': 'projected people by group (measures) and December (time.projection)',
+                   'x': 'district: people of the register\'s own row that its subdistricts do not hold, by measured December and single age 0–100 of both sexes (data/register/fill.json); part of the measured figures only',
                    'provinces': 'the published values: base, projected by December, and the 80 % band of the last one (range)',
                    'h': 'subdistrict: every measured December before the base, newest first, by single age 0–100 of both sexes, each value minus the people one year older a year later (ages 99 and 100 as they are); base64 VLQ, A–Z a–z 0–9 - _',
                    'rake': 'province values = the province\'s own × rake, by December, men 0–100 then women 0–100'},
@@ -766,7 +846,7 @@ def build(args):
         'newestMonth': newest_month(world, now, value, k), 'districtMoves': moves, 'gate': gate,
         'generations': {'design': 'the ages a generation has at the base, carried to every start; five Decembers ahead', 'tested': gen_tested, 'bands': gen_bands,
                         'coverage': gen_held, 'gate': {**GEN_GATE, 'coverageMean': gen_cover}, 'shown': gen_shown}})
-    files[OUT / 'years.json'] = dump(years_file(world, i0))
+    files[OUT / 'years.json'] = dump(years_file(world, i0, rest, gaps, fill))
     files[PLACES] = dump(places_file(world, value, k, i0, provinces_doc))
     files[FIXTURE] = dump(golden(world, i0))
     return files, index, gate

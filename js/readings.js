@@ -45,9 +45,9 @@ export function createReadings({years, index, published}) {
     const now = years.baseGroups(at, year)[GROUPS.indexOf(group)];
     return {at, group, year, kind: 'behind', state: 'measured', before: then, after: now, change: now - then, share: then > 0 ? (now / then - 1) * 100 : null, clear: now !== then};
   }
-  /** A reading from the three Decembers of data/places.json (nationwide lists). */
+  /** A reading from the three Decembers of data/places.json (nationwide lists); a measured change leaves out what the earlier December lacks. */
   function ofPlace(at, group, ahead, {then, base, last, range, klass}) {
-    const g = GROUPS.indexOf(group), now = base[g];
+    const g = GROUPS.indexOf(group), now = ahead ? base[g] : base[g] - years.lacking(at, SPAN.base - 5)[g];
     if (!ahead) return then ? {at, group, kind: 'behind', state: 'measured', before: then[g], after: now, change: now - then[g], share: then[g] > 0 ? (now / then[g] - 1) * 100 : null, clear: now !== then[g]} : null;
     const value = last?.[g] ?? null;
     if (value === null) return null;

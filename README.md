@@ -1,9 +1,9 @@
-# CityMETER Population · 0.4.0
+# CityMETER Population · 0.5.0
 
-Where registered people increase or decrease, at which ages and in which generations: every December from 2013 to 2025 as measured, and a tested projection to December 2030, for Thailand, 77 provinces, 928 districts and 7,436 subdistricts. One page in Thai; `?lang=en` reads it in English (`/en/` of earlier releases sends there).
+Where registered people increase or decrease, at which ages and in which generations: every December from 2013 to 2025 as measured, and a tested projection to December 2030, for Thailand, 77 provinces, 928 districts and 7,436 subdistricts, with “แม่นแค่ไหน / How accurate” for readers who want to know how far to trust it: the same method run on 21 past years since 2000 and read against what happened. One page in Thai; `?lang=en` reads it in English (`/en/` of earlier releases sends there).
 
 - [Product statement](PRODUCT_STATEMENT.md): the question, who it is for and what the page must do
-- [Data method](DATA_METHOD.md): sources, what the source lacks, the projection, its test and its limits
+- [Data method](DATA_METHOD.md): sources, what production lacks and how it is filled, the projection, its two tests and its limits
 - [Rules for changes](AGENTS.md) and [the review record](handoff/VERIFICATION.md)
 
 ## Preview and check
@@ -16,7 +16,9 @@ python3 scripts/build-pages.py                                                  
 python3 scripts/build-latest.py --source /path/to/administrativearea --check
 python3 scripts/build-areas.py --source /path/to/hospital --check
 python3 scripts/build-subdistricts.py --source /path/to/administrativearea --check   # needs the inputs in .cache/subdistricts
+python3 -I scripts/build-history.py --register /path/to/register-files --administrativearea /path/to/administrativearea --check   # needs numpy and the register's files outside Git
 python3 -I scripts/build-projection.py --raw /path/to/answers --crosswalk /path/to/S.json --administrativearea /path/to/administrativearea --check   # needs numpy and the inputs outside Git
+python3 -I scripts/check-register.py --register /path/to/register-files --raw /path/to/answers --crosswalk /path/to/S.json   # the measured Decembers against the register's files
 node scripts/check-population.mjs /path/to/administrativearea /path/to/CityMETER /path/to/hospital /path/to/pharmacy
 node /path/to/CityMETER/scripts/check-new-demo.mjs . --family /path/to/administrativearea
 ```
@@ -28,6 +30,6 @@ node /path/to/CityMETER/scripts/check-new-demo.mjs . --family /path/to/administr
 | `js/app.js` | state, loading, the map, the controls |
 | `js/address.js`, `js/context.js` | the address, and what the page shows for one state (pure) |
 | `js/years.js`, `js/readings.js` | every December of any area, and one December read against another |
-| `js/panel.js`, `js/tray.js`, `js/cohort-view.js`, `js/projection-view.js` | the panel, the tray, the generation and method pictures, the projection's words and chart |
+| `js/panel.js`, `js/tray.js`, `js/cohort-view.js`, `js/history-view.js`, `js/projection-view.js` | the panel, the tray, the generation and method pictures, “How accurate”, the projection's words and chart |
 | `js/projection-model.js` | the projection in the browser, equal to the published figures |
 | `js/shell/` | the family's shared code, byte for byte |

@@ -24,7 +24,7 @@ const settingAt = ({at, setting}) => (at === 'TH' ? {mig: 'now', births: setting
 /** The whole register of the newest month, beside the count of people with an age. */
 function newestTotal({at, latest}, phase) {
   const value = kindOf(at) === 'subdistrict' ? phase?.file.areas[at]?.tot.at(-1) : latest.values.population[at]?.[0];
-  return Number.isFinite(value) ? L(`ยอดทะเบียนทั้งหมด ณ ${month(latest.period)}: ${num(value)} คน รวมคนสัญชาติอื่น ทะเบียนบ้านกลาง และคนระหว่างย้าย`, `The whole register, ${month(latest.period)}: ${num(value)}, with non-Thai nationals, the central house register and people moving`) : '';
+  return Number.isFinite(value) ? L(`ยอดทะเบียนทั้งหมด ณ ${month(latest.period)}: ${num(value)} คน รวมคนสัญชาติอื่น ทะเบียนบ้านกลาง และคนที่กำลังย้าย`, `The whole register, ${month(latest.period)}: ${num(value)}, with non-Thai nationals, the central house register and people moving`) : '';
 }
 
 /**
@@ -49,6 +49,8 @@ export function contextOf(state) {
     /** The published projection by sex and single age, where the area shows its age groups. */
     cube: shown ? published(index, file, at) : null, bornIn: state.bornIn ?? (shown ? clearestBirthYear(years, at) : SPAN.base - 25),
     direction: state.direction, folds: state.folds, picked: state.picked, scope: state.scope, places: state.places,
+    /** The long test (data/register/history.json) once it is in, and the start on view there. */
+    history: state.history ?? null, start: state.start ?? null,
     lines: series => generationLines({series, year, picked: state.picked, seams: years.seams(at), range: (id, y) => years.generationRange(at, y, id)}),
   };
 }

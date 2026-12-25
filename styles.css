@@ -372,6 +372,7 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
 .by-switch button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); background: var(--surface-raised); }
 .map-legend { width: 378px; max-width: calc(100% - 24px); }
 .has-tray-year .year-control { display: none; }
+.map-legend.is-tight :is(.year-control, .legend-state) { display: none; }
 #legend-areas { gap: 6px 8px; }
 #legend-areas .legend-title, #legend-areas .legend-steps, #legend-areas .year-control { flex: 1 1 100%; }
 .legend-title { line-height: 1.45; }
@@ -401,7 +402,7 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
 .insight-heading .tabs { flex: 0 1 auto; }
 .insight-heading .tabs button { min-height: 44px; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 .insight-heading .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.insights:not(.is-collapsed):is([data-tab="generations"], [data-tab="method"]) { height: 520px; max-height: 68%; }
+.insights:not(.is-collapsed):is([data-tab="generations"], [data-tab="method"]) { height: 520px; max-height: min(68%, calc(100% - 254px)); }
 #tray-year { flex: 1 1 220px; min-width: 0; max-width: 520px; margin-inline-end: auto; }
 .insight-heading #tray-year .play { width: 44px; padding: 0; }
 .chart:focus { outline: none; }
@@ -590,6 +591,62 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
 .miss-dot { position: absolute; top: -2px; width: 14px; height: 14px; margin-left: -7px; border: 2px solid var(--surface-card); border-radius: 50%; background: var(--proj-line); }
 .miss-value { text-align: end; }
 
+/* The long test: the register solid, what the method gave dashed, a start whose files are at fault quiet (js/history-view.js) */
+.bt-view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+.bt-block { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.bt-view + .bt-block { margin-top: 16px; }
+.bt-answer { margin: 0; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; color: var(--text-primary); }
+.bt-answer strong { font-size: 1.75rem; font-weight: 700; line-height: 1.45; }
+.bt-lead { margin: 0; font-size: .8125rem; line-height: 1.6; color: var(--text-secondary); }
+.bt-compare { margin-top: 18px; }
+.bt-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.bt-halves h4 { margin: 0 0 6px; font-size: .875rem; font-weight: 600; line-height: 1.45; }
+.bt-halves h4 span { display: block; font-weight: 400; font-size: .8125rem; color: var(--text-secondary); }
+.bt-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.bt-bars li { display: grid; grid-template-columns: 6.25em minmax(0, 1fr) 3.4em; align-items: center; gap: 8px; font-size: .8125rem; line-height: 1.4; }
+.bt-bars b { text-align: end; font-weight: 600; }
+.bt-track { display: block; height: 10px; }
+.bt-track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--text-metadata); }
+.bt-bars .is-own .bt-name { font-weight: 600; }
+.bt-bars .is-own .bt-track i { background: var(--bt-line); }
+.bt-figure .trend-hit[data-action] { cursor: pointer; }
+.bt-note { margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--surface-soft); font-size: .8125rem; line-height: 1.55; }
+.bt-figure { gap: 6px; }
+.bt-actual-edge { fill: none; stroke: var(--surface-card); stroke-width: 5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.bt-actual { fill: none; stroke: var(--text-primary); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* the tested projections: sample 31 of LDS confidence, one HEX in both themes, 3:1 or more on every ground it lies on */
+:root { --bt-line: #418896; }
+.bt-run { fill: none; stroke: var(--bt-line); stroke-width: 1.3; stroke-dasharray: 4 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.bt-run.is-marked { stroke: var(--text-metadata); stroke-dasharray: 1.5 4; }
+.bt-run.is-picked { stroke-width: 2.6; stroke-dasharray: 6 4; }
+.bt-point { fill: var(--surface-card); stroke: var(--bt-line); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bt-real { fill: var(--text-primary); stroke: var(--surface-card); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.bt-zero { stroke: var(--text-secondary); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.bt-band { fill: none; stroke: var(--bt-line); stroke-width: 1.3; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.bt-spread { fill: var(--surface-soft); stroke: var(--border-default); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bt-spread.is-marked { fill: none; stroke-dasharray: 2 3; }
+.bt-median { stroke: var(--text-metadata); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.bt-miss { fill: var(--bt-line); stroke: var(--surface-card); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.bt-miss.is-marked { fill: var(--surface-card); stroke: var(--bt-line); stroke-width: 2; }
+.bt-miss.is-picked { stroke: var(--text-primary); stroke-width: 2.5; }
+.trend-key :is(.bt-run, .bt-actual, .bt-band, .bt-median) { vector-effect: none; }
+.bt-stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--surface-raised); }
+.bt-stepper button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; font-size: 1.375rem; line-height: 1; }
+.bt-stepper button[disabled] { color: var(--text-metadata); border-color: var(--border-default); cursor: default; }
+.bt-round { font-size: .8125rem; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.bt-round b { display: block; font-size: .875rem; }
+.bt-table { min-width: 0; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.bt-table :is(td, th) { position: static; padding: 6px 8px; text-align: end; vertical-align: bottom; white-space: nowrap; }
+.bt-table thead th { font-weight: 600; color: var(--text-secondary); background: transparent; line-height: 1.4; }
+.bt-table tbody th, .bt-table thead th:first-child { min-width: 7.5em; text-align: start; white-space: normal; font-weight: 400; color: var(--text-primary); background: transparent; line-height: 1.45; }
+.bt-pairs td { white-space: normal; }
+.bt-pairs td span { white-space: nowrap; }
+.bt-table caption { text-align: start; color: var(--text-secondary); padding-bottom: 4px; }
+.bt-notes { margin: 16px 0 0; padding-inline-start: 1.1em; display: grid; gap: 4px; font-size: .8125rem; line-height: 1.6; color: var(--text-secondary); }
+.bt-fold { margin-top: 8px; }
+.bt-source { margin-top: 10px; }
+.section-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* The age-sex pyramid and the months, folded */
 .pyramid-controls, .chart-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 :is(.pyramid-controls, .chart-tools) label { display: grid; gap: 3px; min-width: 0; font-weight: 600; color: var(--text-secondary); }
@@ -617,7 +674,8 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
 
 @media (max-width: 1240px) { .insight-heading #chart-scope { display: none; } .insight-heading .tabs { margin-inline-end: auto; } #tray-year { margin-inline-end: 0; } }
 @media (max-width: 1000px) { .insight-heading { flex-wrap: wrap; } #tray-year { order: 9; flex: 1 1 100%; max-width: none; } }
-@media (max-width: 1100px) { .gen-view, .method-steps { grid-template-columns: minmax(0, 1fr); } .gen-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .bt-halves { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .gen-view, .method-steps, .bt-view { grid-template-columns: minmax(0, 1fr); } .gen-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) and (orientation: portrait) {
   .map-legend { width: auto; }
   .map-dock #legend-areas { display: flex; flex-wrap: wrap; gap: 2px 8px; }
@@ -627,10 +685,13 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
   .map-dock .legend-steps { display: flex; }
   .map-dock .legend-ramp { max-width: none; }
   .map-panel.is-under-tray .map-dock { display: none; }
-  .insight-heading .tabs button { padding-inline: 8px; }
+  .insight-heading .tabs { flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding-inline-end: 20px; scroll-padding-inline-end: 22px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+  .insight-heading .tabs::-webkit-scrollbar { display: none; }
+  .insight-heading .tabs button { flex: none; padding-inline: 8px; }
+  .bt-table :is(td, th) { padding-inline: 5px; }
   .insight-heading #toggle-insights { min-width: 52px; }
   .is-collapsed #toggle-insights, .insights:not(.is-collapsed) #open-table { display: none; }
-  .insights:not(.is-collapsed):is([data-tab="generations"], [data-tab="method"]) { height: 100%; max-height: 100%; }
+  .insights:not(.is-collapsed):is([data-tab="generations"], [data-tab="method"], [data-tab="history"]) { height: 100%; max-height: 100%; }
   .cmp-columns { grid-template-columns: minmax(0, 1fr); }
   .cmp-list.is-people .cmp-row { grid-template-columns: minmax(0, 1fr) auto; }
   .gen-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
