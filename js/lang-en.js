@@ -7,7 +7,7 @@ export default {
     'ข้ามไปแผงข้อมูล': 'Skip to the panel', 'ธีม': 'Theme', 'รูปแบบหน้าจอและแผนที่': 'Appearance of the page and the map',
     'ประชากรในทะเบียนรายพื้นที่': 'registered people by area',
     'กำลังโหลดข้อมูล': 'Loading', 'กำลังอ่านประชากรในทะเบียนรายจังหวัด อำเภอ ตำบลและแขวง': 'Reading registered people by province, district and subdistrict',
-    'ลองโหลดใหม่': 'Try again', 'ดูที่มาใน GitHub': 'Source on GitHub', 'รายละเอียดเพื่อแจ้งปัญหา': 'Details for a report',
+    'ลองโหลดใหม่': 'Try again', 'รายละเอียดเพื่อแจ้งปัญหา': 'Details for a report',
     'หน้านี้ต้องใช้ JavaScript เพื่ออ่านข้อมูลและแสดงแผนที่ กรุณาเปิด JavaScript แล้วลองใหม่ หรือเปิดลิงก์เว็บสาธารณะด้านบน': 'This page needs JavaScript to read its data and draw the map. Turn it on and try again, or open the public address above.',
     'แผนที่ประชากรในทะเบียนรายจังหวัด อำเภอ และตำบล': 'Map of registered people by province, district and subdistrict', 'เครื่องมือแผนที่': 'Map tools',
     'ดูทั้งหมด': 'Fit', 'ทั้งประเทศ': 'Thailand', 'วิธีใช้': 'Help', 'ข้อมูล': 'Panel', 'ข้อค้นพบของมุมมองนี้': 'The finding of this view', 'คำอธิบายแผนที่': 'Map legend',
@@ -38,6 +38,6 @@ export default {
     'บางส่วนของเทศบาลเคยนับไว้คนละอำเภอกับวันนี้ ได้แก่ แหลมฉบัง (บางละมุง–ศรีราชา) มาบตาพุด (นิคมพัฒนา–เมืองระยอง) และแม่ขรี (ตะโหมด–บางแก้ว) หน้านี้จัดปีก่อน ๆ ให้ตรงกับที่นับวันนี้แล้ว จึงเทียบข้ามปีได้ · แขวงในกรุงเทพฯ ที่ถูกแบ่งใหม่ปลายปี 2560 ไม่มีตัวเลขย้อนไปก่อนหน้านั้น': 'Parts of three municipalities used to be counted in another district than today: Laem Chabang (Bang Lamung and Si Racha), Map Ta Phut (Nikhom Phatthana and Mueang Rayong) and Mae Khri (Tamot and Bang Kaeo). This page puts the earlier years on today\'s count, so the years can be compared. Subdistricts of Bangkok redrawn in late 2017 have no figures before that.',
     'ขอบพื้นที่ใช้สำหรับอ่านแผนที่ ไม่ใช่ขอบตามกฎหมาย · ข้อมูลบอกว่าเพิ่มหรือลด ไม่ได้บอกสาเหตุ': 'Outlines are for reading the map, not legal boundaries. The data say whether a number rises or falls, not why.',
     'คีย์บอร์ด:': 'Keyboard:', 'Tab ไปยังปุ่ม · ลูกศรซ้ายขวาเลื่อนปีและอ่านค่าบนกราฟ · ในช่องค้นหา ลูกศรลงเลือกผล Enter เปิด · Escape ขึ้นหนึ่งระดับหรือปิด': 'Tab to a control · the left and right arrows move the year and read a chart · in the search, arrow down picks a result and Enter opens it · Escape goes up a level or closes',
-    'เว็บ Population': 'Population website', 'ที่มาใน GitHub': 'Source on GitHub', 'วิธีจัดทำข้อมูล': 'How the data is made',
+    'เว็บ Population': 'Population website', 'วิธีจัดทำข้อมูล': 'How the data is made',
   },
 };
