@@ -67,7 +67,7 @@ The page has one year and one age group on view, and every part of it reads the 
 | December 2013–2024 | change from that year to December 2025 | measured at both ends |
 
 A change ahead counts as a gain or a loss only when December 2025 lies outside the range. Otherwise the page says it cannot tell yet: in December 2030 that is 8 of the 77 provinces, 120 of the 928 districts and 1,563 of the 7,083 subdistricts shown.
-หน้ามีปีเดียวและช่วงอายุเดียวที่เลือกอยู่ ทุกส่วนอ่านค่าเดียวกัน การเปลี่ยนข้างหน้านับว่าเพิ่มหรือลดเมื่อค่า ธ.ค. 2568 อยู่นอกช่วงคลาดเคลื่อนเท่านั้น ไม่เช่นนั้นหน้าจะบอกว่ายังไม่ชัด
+หน้ามีปีเดียวและช่วงอายุเดียวที่เลือกอยู่ ทุกส่วนอ่านค่าเดียวกัน การเปลี่ยนในอนาคตนับว่าเพิ่มหรือลดเมื่อค่า ธ.ค. 2568 อยู่นอกช่วงคลาดเคลื่อนเท่านั้น ไม่เช่นนั้นหน้าจะบอกว่ายังไม่ชัด
 
 People are those with an age in the register, the same count at both ends and in the projection. Every measured December by single age comes from the production answers behind `data/subdistricts`: `data/projection/years.json` holds the country and the provinces, and field `h` of `data/projection/<PROVINCE>.json` every subdistrict; a district adds up its subdistricts.
 

@@ -34,7 +34,7 @@ test('the first finding is one sentence: the figure, its range and the change, o
   assert.equal(findingText(outlook('KKN'), 'th'), 'ธ.ค. 2573 คาดว่าจะเหลือราว 1.70 ล้านคน (ช่วง 1.69–1.72 ล้าน) ลดลงราว 57,200 คน หรือ 3.3% จาก ธ.ค. 2568');
   assert.equal(findingText(outlook('KKN'), 'en'), 'Dec 2030: about 1.70 million people (range 1.69–1.72 million), 57,200 or 3.3% fewer than in Dec 2025');
   assert.equal(findingText(outlook('KKN', 'g60'), 'th'), 'ธ.ค. 2573 คาดว่าจะมีคนอายุ 60 ปีขึ้นไปราว 469,000 คน (ช่วง 464,000–473,000) เพิ่มขึ้นราว 74,200 คน หรือ 19% จาก ธ.ค. 2568');
-  assert.match(findingText(outlook('KKN/S/400114'), 'th'), /ราว 56,700 คน \(ช่วง 54,800–58,800\) ใกล้เคียง 55,095 คนเมื่อ ธ\.ค\. 2568 จนยังบอกไม่ได้ว่าจะเพิ่มหรือลด/);
+  assert.match(findingText(outlook('KKN/S/400114'), 'th'), /ราว 56,700 คน \(ช่วง 54,800–58,800\) ใกล้เคียงกับ 55,095 คนเมื่อ ธ\.ค\. 2568 จึงยังบอกไม่ได้ว่าจะเพิ่มหรือลด/);
   for (const at of ['TH', 'KKN', 'KKN/D/4001', 'KKN/S/400114']) for (const g of GROUPS) {
     const o = outlook(at, g);
     assert.equal(o.status, 'projected', `${at} ${g}`);
@@ -60,7 +60,7 @@ test('areas that miss the test say why and carry no figure; a small one gives it
   const held = outlook('CBI/S/200401');
   assert.equal(held.status, 'withheld');
   assert.equal(held.value, undefined);
-  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้คลาดกลาง 4\.2%/);
+  assert.match(withheldText(held, index, 'th'), /เปลี่ยนถึง 142\.7% ในปีเดียว ตำบลแบบนี้ครึ่งหนึ่งคลาดเกิน 4\.2%/);
   assert.ok(!thai.test(withheldText(held, index, 'en')));
   assert.ok(!/proj-line|proj-band/.test(outlookChart(held, {lang: 'th'})), 'measured only');
   const byDistrict = Object.entries(province('CBI').file.areas).find(([, a]) => a.k === 6 && a.u < 0.03)[0];

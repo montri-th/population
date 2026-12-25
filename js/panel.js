@@ -45,7 +45,7 @@ const partsText = (c, hole) => hole.parts.map(id => c.areas.name(id, {word: true
 /** What to know about the measured line of an area: where it breaks, and a one-year move that is not a trend. Plain text. */
 export function historyNotes(c, {from = SPAN.first, seams = true} = {}) {
   const move = largestMove(c.years, c.at, from, SPAN.base), since = c.years.redrawnIn(c.at);
-  return [...(seams ? c.years.seams(c.at) : []).map(s => L(`ก่อน ${december(s.before)} ต้นทางไม่มีข้อมูลของ${partsText(c, s)} (${num(s.people)} คน ณ เดือนนั้น) เส้นจึงขาดช่วง และการเทียบกับปีก่อนหน้านั้นไม่นับพื้นที่นี้`,
+  return [...(seams ? c.years.seams(c.at) : []).map(s => L(`ก่อน ${december(s.before)} ต้นทางไม่มีข้อมูลของ${partsText(c, s)} (${num(s.people)} คน ณ เดือนนั้น) เส้นจึงขาดช่วง และการเทียบกับปีก่อนหน้านั้นไม่นับพื้นที่ดังกล่าว`,
       `Before ${december(s.before)} the source has no figures for ${partsText(c, s)} (${num(s.people)} people that month), so the line breaks there and comparisons with earlier years leave them out`)),
     seams && since ? L(`ก่อน ${december(since)} ตัวเลขของที่นี่รวมพื้นที่ที่แยกออกไปแล้ว จึงไม่แสดง`, `Before ${december(since)} the figures here held an area that has since split off, so they are not shown`) : '',
     move ? L(`${december(move.year - 1)} → ${december(move.year)} ทะเบียนที่นี่เปลี่ยน ${share(move.rate)} ในปีเดียว ผิดจากปีอื่น จึงไม่ควรอ่านช่วงที่คร่อมปีนั้นเป็นแนวโน้ม`,
@@ -80,8 +80,9 @@ function rankText(c, valueOf, order) {
 export function shortFinding(c) {
   const r = c.reading, name = c.areas.name(c.at, {word: true}), who = GROUP_WORDS[c.group].who;
   if (r.state === 'measured' && r.kind === 'count') return L(`${name}: ${who} ${withPeople(amount(r.value, false))} ณ ${december(SPAN.base)}`, `${name}: ${withPeople(amount(r.value, false))} (${GROUP_WORDS[c.group].tile.toLowerCase()}), ${december(SPAN.base)}`);
-  if (r.change === undefined) return L(`${name}: ไม่แสดงประมาณการ`, `${name}: no projection shown`);
+  if (r.change === undefined) return r.state === 'no_data' && c.year < SPAN.base ? L(`${name}: ไม่มีข้อมูลของ ${december(c.year)}`, `${name}: no figures for ${december(c.year)}`) : L(`${name}: ไม่แสดงประมาณการ`, `${name}: no projection shown`);
   const ahead = r.kind === 'ahead';
+  if (ahead && r.clear === false) return L(`${name}: ${who}ใกล้เคียงเดิมถึง ${december(c.year)} (${share(r.share)} ยังไม่ชัด)`, `${name}: ${who} about the same by ${december(c.year)} (${share(r.share)}, unclear)`);
   return L(`${name}: ${who}${ahead ? 'จะ' : ''}${r.change < 0 ? 'ลดลง' : 'เพิ่มขึ้น'} ${share(r.share).replace(/^[+−]/, '')} ${ahead ? `ภายใน ${december(c.year)}${r.clear === false ? ' (ยังไม่ชัด)' : ''}` : `จาก ${december(c.year)}`}`,
     `${name}: ${who} ${r.change < 0 ? 'down' : 'up'} ${share(r.share).replace(/^[+−]/, '')} ${ahead ? `by ${december(c.year)}${r.clear === false ? ' (unclear)' : ''}` : `since ${december(c.year)}`}`);
 }
@@ -110,7 +111,7 @@ function findingCard(c) {
   if (ahead) {
     if (c.changed) return card({eyebrow: `${yearsWord(year)} · ${spanText(year)}`, tag: projectedTag(), number: share((c.changed / r.before - 1) * 100), headline: esc(scenarioText(c.outlook, [c.changed], [r.after], c.setting, LANG_ID).replace(december(SPAN.last), december(year))), copy: [esc(untestedText(LANG_ID))]});
     const range = r.range ? withPeople(aboutText(r.range, LANG_ID)) : '';
-    const headline = r.clear === false ? L(`${who}จะใกล้เคียงวันนี้ ราว ${withPeople(amount(r.after, true))} จนยังบอกไม่ได้ว่าจะเพิ่มหรือลด`, `${who}: about ${amount(r.after, true)}, too close to today to say whether they will rise or fall`)
+    const headline = r.clear === false ? L(`${who}น่าจะใกล้เคียงวันนี้ ราว ${withPeople(amount(r.after, true))} จึงยังบอกไม่ได้ว่าจะเพิ่มหรือลด`, `${who}: about ${amount(r.after, true)}, too close to today to say whether they will rise or fall`)
       : L(`${who}จะ${r.change < 0 ? 'เหลือ' : 'เพิ่มเป็น'}ราว ${withPeople(amount(r.after, true))} จาก ${withPeople(amount(r.before, false))}`, `${who} ${r.change < 0 ? 'down' : 'up'} ${size} to about ${amount(r.after, true)}, from ${amount(r.before, false)}`);
     return card({eyebrow: `${yearsWord(year)} · ${spanText(year)}`, tag: projectedTag(), number: share(r.share), headline: esc(headline), copy: [
       range ? L(`ค่าจริงน่าจะอยู่ในช่วง ${esc(range)}`, `The actual figure is likely to be within ${esc(range)}`) : '', [same, rank].filter(Boolean).join(' · '),
@@ -133,7 +134,7 @@ function groupsBlock(c) {
   const buttons = ORDER.filter(k => lists[k].length).map(k => `<button type="button" class="co-group" data-action="direction" data-id="${k}" aria-pressed="${k === open}"><span class="co-group-n data-number">${num(lists[k].length)}</span><span class="co-group-word">${ARROW[k] ? `<span aria-hidden="true">${ARROW[k]}</span> ` : ''}${esc(DIRECTION[k])}</span></button>`);
   const list = open ? [...lists[open]].sort(byShare) : [];
   if (open === 'down') list.reverse();
-  return `<div class="aha-actions"><p class="co-groups-title">${esc(L(`${noun}ในพื้นที่นี้ กดเพื่อดูรายชื่อ`, `The ${noun} here; press a group to list them`))}</p><div class="co-groups" role="group" aria-label="${esc(noun)}">${buttons.join('')}</div>${open ? `<ol class="co-moves">${list.map(r => moveRow(c, r)).join('')}</ol>` : ''}</div>`;
+  return `<div class="aha-actions"><p class="co-groups-title">${esc(L(`กดกลุ่มเพื่อดูรายชื่อ${noun}`, `The ${noun} here; press a group to list them`))}</p><div class="co-groups" role="group" aria-label="${esc(noun)}">${buttons.join('')}</div>${open ? `<ol class="co-moves">${list.map(r => moveRow(c, r)).join('')}</ol>` : ''}</div>`;
 }
 function moveRow(c, r) {
   const ahead = r.kind === 'ahead', d = directionOf(r), counts = r.after === null || r.after === undefined ? (r.before === null ? '' : num(r.before)) : `${num(r.before)} → ${ahead ? num(round3(r.after)) : num(r.after)}`;
@@ -160,17 +161,17 @@ function tiles(c) {
 function olderPerChild(c) {
   const [old, child] = ['g60', 'g0_14'].map(g => c.readings.of(c.at, g, c.year)), per = (a, b) => (a > 0 && b > 0 ? fixed(a / b, 1, LANG_ID) : null);
   if (old.kind === 'count') { const now = per(old.value, child.value), all = c.at === 'TH' ? null : per(c.readings.of('TH', 'g60', SPAN.base).value, c.readings.of('TH', 'g0_14', SPAN.base).value);
-    return now ? `<p class="tiles-note">${L(`เด็ก 1 คน มีคนอายุ 60 ปีขึ้นไป <b>${now}</b> คน${all ? ` (ประเทศไทย ${all})` : ''}`, `<b>${now}</b> people aged 60 and over for each child under 15${all ? ` (Thailand ${all})` : ''}`)}</p>` : ''; }
+    return now ? `<p class="tiles-note">${L(`ต่อเด็ก 1 คน มีคนอายุ 60 ปีขึ้นไป <b>${now}</b> คน${all ? ` (ประเทศไทย ${all})` : ''}`, `<b>${now}</b> people aged 60 and over for each child under 15${all ? ` (Thailand ${all})` : ''}`)}</p>` : ''; }
   const ahead = old.kind === 'ahead', from = per(old.before, child.before), to = per(c.changedRow?.[GROUPS.indexOf('g60')] ?? old.after, c.changedRow?.[GROUPS.indexOf('g0_14')] ?? child.after);
   if (!from || !to || old.change === undefined || child.change === undefined) return '';
-  return `<p class="tiles-note">${L(`เด็ก 1 คน มีคนอายุ 60 ปีขึ้นไป ${from} คน → <b>${ahead ? 'ราว ' : ''}${to}</b> คน`, `People aged 60 and over for each child under 15: ${from} → <b>${ahead ? 'about ' : ''}${to}</b>`)}</p>`;
+  return `<p class="tiles-note">${L(`ต่อเด็ก 1 คน มีคนอายุ 60 ปีขึ้นไป ${from} คน → <b>${ahead ? 'ราว ' : ''}${to}</b> คน`, `People aged 60 and over for each child under 15: ${from} → <b>${ahead ? 'about ' : ''}${to}</b>`)}</p>`;
 }
 
 // ---- the years, measured and projected ----
 function yearsSection(c) {
   const o = c.outlook;
   if (!o) return '';
-  const title = L(`${GROUP_WORDS[c.group].tile} ทุกเดือนธันวาคม`, `${GROUP_WORDS[c.group].tile}, every December`), notes = historyNotes(c, isModelled(c.year) || c.year === SPAN.base ? {} : {from: SPAN.base});
+  const title = L(`${GROUP_WORDS[c.group].tile} ปีต่อปี`, `${GROUP_WORDS[c.group].tile}, every December`), notes = historyNotes(c, isModelled(c.year) || c.year === SPAN.base ? {} : {from: SPAN.base});
   return section(title, `${outlookChart(o, {changed: c.changedSeries, newest: c.newest, lang: LANG_ID, year: c.year})}
 <details class="trend-table-fold"><summary>${L('ดูเป็นตาราง', 'View as a table')}</summary>${outlookTable(o, {changed: c.changedSeries, lang: LANG_ID})}</details>`, {id: 'years', note: notes.map(esc).join(' · ')});
 }
@@ -183,7 +184,7 @@ function whySection(c) {
   if (!before || !after) return '';
   const n = to - from, [lo, hi] = GROUP_AGES[group], x = flows(before, after, n, [lo, hi]), will = L(ahead ? 'จะ' : '', '');
   const rows = [
-    {v: x.joins, name: x.newborn ? L(`เด็กที่${ahead ? 'จะเกิด' : 'เกิด'}ใน ${n} ปี`, `Children born in the ${n} years`) : L(`คนที่${will}อายุครบ ${lo} ปี`, `People who turn ${lo}`),
+    {v: x.joins, name: x.newborn ? L(`เด็กที่${ahead ? 'จะเกิดในอีก' : 'เกิดในช่วง'} ${n} ปี${ahead ? '' : 'นี้'}`, `Children born in the ${n} years`) : L(`คนที่${will}อายุครบ ${lo} ปี`, `People who turn ${lo}`),
       sub: x.newborn ? '' : L(`${ahead ? 'วันนี้' : `เมื่อ ${december(from)} `}อายุ ${lo - n}–${lo - 1} ปี`, `aged ${lo - n}–${lo - 1} ${ahead ? 'today' : `in ${december(from)}`}`)},
     ...(x.leaves ? [{v: -x.leaves, name: L(`คนที่${will}อายุเกิน ${hi} ปี`, `People who grow past ${hi}`), sub: L(`${ahead ? 'วันนี้' : `เมื่อ ${december(from)} `}อายุ ${hi - n + 1}–${hi} ปี`, `aged ${hi - n + 1}–${hi} ${ahead ? 'today' : `in ${december(from)}`}`)}] : []),
     {v: x.stays, name: group === 'tot' ? L('คนเดิม เปลี่ยนสุทธิ', 'People already registered, net') : L('คนที่ยังอยู่ในวัยนี้ เปลี่ยนสุทธิ', 'People who stay in the group, net'), sub: L('เสียชีวิต ย้ายเข้า–ออก และแก้ทะเบียน', 'deaths, moves in and out, corrections')},
@@ -193,8 +194,8 @@ function whySection(c) {
   const say = ahead ? L('ราว ', 'about ') : '';
   // How much of the answer is already in the register: the people of the group who are alive at the base.
   const certain = ahead ? (() => { let known = 0, whole = 0; for (let a = lo; a <= hi; a++) { whole += after[a]; if (a >= n) known += after[a]; } return known / whole * 100; })() : null;
-  const sure = certain === null ? '' : certain >= 99.95 ? L('ทุกคนในกลุ่มนี้อยู่ในทะเบียนแล้ววันนี้ ส่วนที่ต้องคาดคือการเสียชีวิตและการย้าย', 'Everyone in this group is in the register today; what is projected is deaths and moves.')
-    : L(`${fixed(certain, 0, LANG_ID)}% ของคนกลุ่มนี้ใน ${december(to)} อยู่ในทะเบียนแล้ววันนี้ ที่เหลือคือเด็กที่ยังไม่เกิด ซึ่งเป็นส่วนที่ไม่แน่ที่สุด`, `${fixed(certain, 0, LANG_ID)}% of this group in ${december(to)} are in the register today; the rest are children not born yet, the least certain part.`);
+  const sure = certain === null ? '' : certain >= 99.95 ? L('ทุกคนในกลุ่มนี้มีชื่อในทะเบียนอยู่แล้ววันนี้ ส่วนที่ต้องคาดคือการเสียชีวิตและการย้าย', 'Everyone in this group is in the register today; what is projected is deaths and moves.')
+    : L(`${fixed(certain, 0, LANG_ID)}% ของคนกลุ่มนี้ใน ${december(to)} มีชื่อในทะเบียนอยู่แล้ววันนี้ ที่เหลือคือเด็กที่ยังไม่เกิด ซึ่งเป็นส่วนที่ไม่แน่นอนที่สุด`, `${fixed(certain, 0, LANG_ID)}% of this group in ${december(to)} are in the register today; the rest are children not born yet, the least certain part.`);
   return section(L('จำนวนเปลี่ยนเพราะอะไร', 'What changes the number'), `<ul class="why-list" style="${style}">${rows.map(r => `<li><span class="why-name">${esc(r.name)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>${bar(r.v)}<span class="why-value data-number">${esc(signedPeople(r.v, ahead))}</span></li>`).join('')}
 <li class="why-total"><span class="why-name">${L('รวม', 'Together')}</span><span></span><span class="why-value data-number">${say}${esc(signedPeople(total, ahead))}</span></li></ul>${sure ? `<p class="hint">${sure}</p>` : ''}${ahead ? `<p class="section-actions"><button type="button" class="btn" data-action="tray" data-id="method">${L('ดูวิธีคาดการณ์ทีละขั้น', 'See the method step by step')}</button></p>` : ''}`);
 }
@@ -209,9 +210,9 @@ function generationsSection(c) {
   const moves = c.years.generations.map((id, g) => { const a = series[id][from - SPAN.first], b = ahead ? series[id][to - SPAN.first] : last?.[g] ?? null; return a === null || b === null || !a ? null : {id, d: b - a, p: (b / a - 1) * 100}; }).filter(Boolean);
   const fall = [...moves].sort((a, b) => a.d - b.d)[0], grown = moves.filter(m => m.d > 0 && !['alpha', 'beta'].includes(m.id)).sort((a, b) => b.d - a.d)[0], say = [];
   if (fall?.d < 0) say.push(L(`${generationName(fall.id)} ${ahead ? 'จะลดลงมากที่สุด ราว' : 'ลดลงมากที่สุด'} ${num(Math.abs(ahead ? round3(fall.d) : fall.d))} คน (${share(fall.p)})`, `${generationName(fall.id)} ${ahead ? 'is set to fall most, by about' : 'fell most, by'} ${num(Math.abs(ahead ? round3(fall.d) : fall.d))} (${share(fall.p)})`));
-  if (grown) say.push(L(`${generationName(grown.id)} ${ahead ? 'จะเพิ่ม ราว' : 'เพิ่มขึ้น'} ${num(ahead ? round3(grown.d) : grown.d)} คน เพราะมีคนเข้าทะเบียนมากกว่าออก`, `${generationName(grown.id)} ${ahead ? 'is set to grow by about' : 'grew by'} ${num(ahead ? round3(grown.d) : grown.d)}, as more people join the register here than leave it`));
+  if (grown) say.push(L(`${generationName(grown.id)} ${ahead ? 'จะเพิ่ม ราว' : 'เพิ่มขึ้น'} ${num(ahead ? round3(grown.d) : grown.d)} คน เพราะมีคนย้ายเข้าทะเบียนมากกว่าย้ายออก`, `${generationName(grown.id)} ${ahead ? 'is set to grow by about' : 'grew by'} ${num(ahead ? round3(grown.d) : grown.d)}, as more people join the register here than leave it`));
   const parent = parentOf(c.at) === 'TH' ? 'TH' : provinceOf(c.at), best = c.at === 'TH' ? null : cohortCard(c.years, c.at, parent).best;
-  const more = best && best.quotient >= 1.095 ? `<p class="hint">${L(`${generationName(best.id)} (${esc(bornText(best.born))}) อยู่ที่นี่มากเป็น ${fixed(best.quotient, 2, LANG_ID)} เท่าของสัดส่วนทั้ง${parent === 'TH' ? 'ประเทศ' : 'จังหวัด'} ณ ${december(SPAN.base)}`,
+  const more = best && best.quotient >= 1.095 ? `<p class="hint">${L(`${generationName(best.id)} (${esc(bornText(best.born))}) มีสัดส่วนที่นี่สูงเป็น ${fixed(best.quotient, 2, LANG_ID)} เท่าของทั้ง${parent === 'TH' ? 'ประเทศ' : 'จังหวัด'} ณ ${december(SPAN.base)}`,
     `${generationName(best.id)} (${esc(bornText(best.born))}) holds ${fixed(best.quotient, 2, LANG_ID)} times its share in ${parent === 'TH' ? 'Thailand' : 'the province'}, ${december(SPAN.base)}`)}</p>` : '';
   return section(L('คนแต่ละรุ่น ปีต่อปี', 'Each generation, year by year'), `${say.length ? `<p class="section-lead">${say.join(' · ')}</p>` : ''}${chart}${more}
 <p class="section-actions"><button type="button" class="btn primary" data-action="tray" data-id="generations">${L('เปิดภาพรายรุ่น ปีต่อปี', 'Open the generations, year by year')}</button></p>`, {id: 'generations'});

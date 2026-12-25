@@ -47,7 +47,7 @@ function areasHere(c, fills) {
     return `<ol class="cmp-list">${rows.slice(0, LIMIT).map(([id, v]) => countRow(c, id, v, top, fills.get(id)?.fill)).join('')}</ol>${rows.length > LIMIT ? more(LIMIT, rows.length, noun) : ''}`;
   }
   const rows = ids.map(id => c.readings.of(id, c.group, c.year)).sort((a, b) => (b.share ?? -Infinity) - (a.share ?? -Infinity)), {top, style} = halves(rows.map(r => r.share ?? 0));
-  const caption = isModelled(c.year) ? L('แท่งไปทางขวา = เพิ่ม ทางซ้าย = ลด สีเดียวกับแผนที่ · ◆ = เปลี่ยนน้อยกว่าความคลาดเคลื่อน จึงยังบอกทิศไม่ได้', 'A bar to the right is a gain, to the left a loss, in the colours of the map · ◆ = the change is smaller than the error, so its direction is not known yet')
+  const caption = isModelled(c.year) ? L('แท่งไปทางขวา = เพิ่ม ทางซ้าย = ลด สีเดียวกับแผนที่ · ◆ = เปลี่ยนน้อยกว่าความคลาดเคลื่อน จึงยังบอกไม่ได้ว่าเพิ่มหรือลด', 'A bar to the right is a gain, to the left a loss, in the colours of the map · ◆ = the change is smaller than the error, so its direction is not known yet')
     : L('แท่งไปทางขวา = เพิ่ม ทางซ้าย = ลด สีเดียวกับแผนที่', 'A bar to the right is a gain, to the left a loss, in the colours of the map');
   const shown = rows.length > LIMIT ? [...rows.slice(0, LIMIT / 2), ...rows.slice(-LIMIT / 2)] : rows;
   return `<p class="chart-caption">${caption}${isModelled(c.year) && shown.some(r => r.jumped) ? MOVED : ''}</p><ol class="cmp-list" style="${style}">${shown.map((r, i) => `${rows.length > LIMIT && i === LIMIT / 2 ? `<li class="cmp-gap">${L(`อีก ${num(rows.length - LIMIT)} พื้นที่อยู่ระหว่างกลาง ดูครบในตาราง`, `${num(rows.length - LIMIT)} more in between; all of them are in the table`)}</li>` : ''}${changeRow(c, r, {top, fill: fills.get(r.at)?.soft ? '' : fills.get(r.at)?.fill})}`).join('')}</ol>`;
@@ -82,20 +82,20 @@ function generationsView(c) {
   const name = c.areas.html(at, {word: kindOf(at) !== 'province'}), ahead = isModelled(year);
   const total = YEARS.map(y => years.group(at, y, 'tot')), withheld = c.reading.state === 'withheld' || c.reading.state === 'small';
   const hidden = years.generations.filter(id => !shown(id));
-  const lead = ahead ? L('ทุกปี ภาพทั้งภาพเลื่อนไปทางขวาหนึ่งช่อง เพราะทุกคนอายุเพิ่มหนึ่งปี ทางซ้ายเติมด้วยเด็กที่เกิดใหม่ ทางขวาหายไปเพราะการเสียชีวิต ที่เหลือคือการย้าย · เส้นคือ ธ.ค. 2568', 'Each year the whole picture moves one step to the right, as everyone grows a year older. Births fill the left, deaths thin the right, the rest is moves. The line is Dec 2025.')
+  const lead = ahead ? L('ทุกปีทั้งภาพจะเลื่อนไปทางขวาหนึ่งช่อง เพราะทุกคนอายุมากขึ้นหนึ่งปี เด็กเกิดใหม่เข้ามาเติมทางซ้าย ทางขวาลดลงเพราะการเสียชีวิต ส่วนที่เหลือคือการย้ายเข้าออก · เส้นคือ ธ.ค. 2568', 'Each year the whole picture moves one step to the right, as everyone grows a year older. Births fill the left, deaths thin the right, the rest is moves. The line is Dec 2025.')
     : year === SPAN.base ? L('แต่ละแท่งคือคนอายุเดียวกัน แต่ละสีคือคนรุ่นเดียวกัน เลื่อนปีเพื่อดูทั้งภาพขยับไปทางขวาปีละหนึ่งช่อง', 'Each step is one age and each colour one generation. Move the year and the whole picture shifts one step a year to the right.')
-      : L('คนรุ่นเดียวกันอยู่ทางซ้ายกว่าวันนี้ เพราะอายุน้อยกว่า · เส้นคือ ธ.ค. 2568', 'The same generations stand further left than today, because they were younger. The line is Dec 2025.');
+      : L('ตอนนั้นคนรุ่นเดียวกันอายุน้อยกว่า จึงอยู่ทางซ้ายของตำแหน่งวันนี้ · เส้นคือ ธ.ค. 2568', 'The same generations stand further left than today, because they were younger. The line is Dec 2025.');
   const notes = [
     hidden.length && ahead ? L(`ไม่แสดงประมาณการของ ${hidden.map(generationName).join(', ')} เพราะเมื่อทดสอบกับอดีตในพื้นที่ขนาดนี้คลาดเกินเกณฑ์`, `No projection of ${hidden.map(generationName).join(', ')}: tried on the past, areas of this size miss the limit`) : '',
-    L('ปีเกิดคิดจากปีลบอายุ จึงคลาดได้ 1 ปี', 'Birth years are the year minus the age, so they can be one year off'), ...historyNotes(c).map(esc)].filter(Boolean);
+    L('ปีเกิดคิดจากปีที่นับลบด้วยอายุ จึงอาจคลาดได้ 1 ปี', 'Birth years are the year minus the age, so they can be one year off'), ...historyNotes(c).map(esc)].filter(Boolean);
   return `<div class="gen-view"><section class="gen-ages" aria-label="${L('คนแต่ละอายุ', 'People by age')}">
 <div class="gen-head"><h3>${L(`คนแต่ละอายุใน${name}`, `People by age in ${name}`)}</h3><p class="gen-year"><b class="data-number">${esc(december(year))}</b>${ahead ? projectedTag() : `<span class="measured-tag">${L('วัดจริง', 'Measured')}</span>`}${total[year - SPAN.first] === null ? '' : `<span>${ahead ? L('ราว ', 'about ') : ''}<span class="data-number">${people(total[year - SPAN.first], year)}</span> ${L('คน', 'people')}</span>`}</p></div>
 ${ageProfile({ages: ahead && withheld ? null : ages, reference: year === SPAN.base ? null : years.baseAges(at, year), year, born: years.born, picked, scale})}
 ${ages && !(ahead && withheld) ? `<p class="hint">${lead}</p>` : ''}</section>
-<section class="gen-lines" aria-label="${L('คนแต่ละรุ่นทุกเดือนธันวาคม', 'Each generation every December')}"><div class="gen-head"><h3>${L('แต่ละรุ่นเพิ่มหรือลดปีละเท่าไร', 'How each generation changes, year by year')}</h3></div>
+<section class="gen-lines" aria-label="${L('คนแต่ละรุ่น ปีต่อปี (เดือนธันวาคม)', 'Each generation every December')}"><div class="gen-head"><h3>${L('แต่ละรุ่นเพิ่มหรือลดปีละเท่าไร', 'How each generation changes, year by year')}</h3></div>
 ${c.lines(series)}
 <p class="hint">${notes.join(' · ')}</p></section></div>
-<div class="gen-head gen-cards-head"><h3>${L(`แต่ละรุ่น ณ ${december(year)} ${comparedWith(year)}`, `Each generation in ${december(year)}, ${comparedWith(year)}`)}</h3><p class="hint">${L('กดรุ่นเพื่อเน้นในทั้งสองภาพ', 'Press a generation to pick it out in both pictures')}</p></div>
+<div class="gen-head gen-cards-head"><h3>${L(`แต่ละรุ่นใน ${december(year)} ${comparedWith(year)}`, `Each generation in ${december(year)}, ${comparedWith(year)}`)}</h3><p class="hint">${L('กดที่รุ่นเพื่อเน้นรุ่นนั้นในทั้งสองภาพ', 'Press a generation to pick it out in both pictures')}</p></div>
 ${generationCards({series, born: years.born, year, base: years.baseGenerations(at, year), picked, shown})}
 <details class="trend-table-fold gen-fold"${c.folds.generations ? ' open' : ''} data-fold="generations"><summary>${L('ดูทุกปีเป็นตาราง', 'View every year as a table')}</summary><div class="table-scroll">${generationTable({series, total})}</div></details>`;
 }

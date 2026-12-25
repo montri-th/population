@@ -546,7 +546,7 @@ function renderTable(c) {
   $('page-label').textContent = `${num(state.page + 1)} / ${num(pages)}`;
   $('prev-page').disabled = state.page === 0;
   $('next-page').disabled = state.page >= pages - 1;
-  $('table-hint').textContent = `${GROUP_WORDS[c.group].tile} · ${spanText(c.year)} · ${L('เรียงตามค่าบนแผนที่ กดชื่อเพื่อเปิดพื้นที่ ใช้แทนแผนที่ได้ครบ', 'in the order of the map; press a name to open it; it says everything the map says')}`;
+  $('table-hint').textContent = `${GROUP_WORDS[c.group].tile} · ${spanText(c.year)} · ${L('เรียงตามค่าบนแผนที่ กดชื่อเพื่อเปิดพื้นที่ ตารางนี้ใช้อ่านแทนแผนที่ได้ครบ', 'in the order of the map; press a name to open it; it says everything the map says')}`;
 }
 
 /* ---------- controls ---------- */

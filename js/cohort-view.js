@@ -158,7 +158,7 @@ export function generationLines({series, year, picked = '', range = () => null, 
 }
 
 /** What a figure of the year on view is compared with: the last measured December, or five years before it when that is the year on view. */
-export const comparedWith = year => (year === SPAN.base ? L('เทียบ ธ.ค. 2563', 'against Dec 2020') : year < SPAN.base ? L(`และส่วนที่เปลี่ยนถึง ${december(SPAN.base)}`, `and its change to ${december(SPAN.base)}`) : L(`เทียบ ${december(SPAN.base)}`, `against ${december(SPAN.base)}`));
+export const comparedWith = year => (year === SPAN.base ? L('เทียบกับ ธ.ค. 2563', 'against Dec 2020') : year < SPAN.base ? L(`และส่วนที่เปลี่ยนถึง ${december(SPAN.base)}`, `and its change to ${december(SPAN.base)}`) : L(`เทียบกับ ${december(SPAN.base)}`, `against ${december(SPAN.base)}`));
 /** The legend and the figures in one: a card a generation, its ages and people in the year on view and the change beside them.
  * `base`: the generations of the last measured December on the places the year on view has. */
 export function generationCards({series, born, year, base, picked = '', shown = () => true}) {
@@ -269,21 +269,21 @@ export function method({years, at, name, parent, cube, bornIn, tests, peers}) {
   return `${stripes}<div class="method-steps">
 <section class="method-step"><h3><span class="step-number">1</span>${L('คนเดิมอายุเพิ่มปีละ 1 ปี', 'Everyone grows one year older')}</h3>${choose}
 <p class="step-title">${L(`คนที่เกิดราวปี ${bornIn + 543} ใน${name}`, `People born about ${bornIn} in ${name}`)}</p>${line}
-<p>${L(`${step.window} ปีล่าสุด คนอายุ ${step.age} ปีทุก 100 คน กลายเป็นคนอายุ ${step.age + 1} ปี <b>${per(share)}</b> คน เพราะมีคนย้ายเข้า ย้ายออก และเสียชีวิต`,
+<p>${L(`${step.window} ปีล่าสุด คนอายุ ${step.age} ปีทุก 100 คน กลายเป็นคนอายุ ${step.age + 1} ปี <b>${per(share)}</b> คนในปีถัดไป เพราะมีคนย้ายเข้า ย้ายออก และเสียชีวิต`,
     `In the last ${step.window} years, every 100 people aged ${step.age} became <b>${per(share)}</b> aged ${step.age + 1}, through moves in, moves out and deaths`)}</p>
 <p class="step-sum"><span>${december(SPAN.base)}<b class="data-number">${num(step.base)}</b></span><i aria-hidden="true">→</i><span>${december(next)}<b class="data-number">${people(step.next, next)}</b><em>${L('ประมาณการ', 'projection')}</em></span></p></section>
 <section class="method-step"><h3><span class="step-number">2</span>${L('เติมเด็กที่จะเกิด', 'Add the children who will be born')}</h3>
 <p class="step-title">${L(`เด็กอายุไม่ถึง 1 ปี ใน${name}`, `Children under one in ${name}`)}</p>${births}
 <p>${L(`หญิงอายุ 15–49 ปีราว ${people(b.women, next)} คน × เด็กราว <b>${per(b.rate)}</b> คนต่อหญิง 1,000 คน = ราว <b>${people(b.newborn, next)}</b> คน ณ ${december(next)}`,
     `About ${people(b.women, next)} women aged 15–49 × about <b>${per(b.rate)}</b> children per 1,000 women = about <b>${people(b.newborn, next)}</b> in ${december(next)}`)}</p>
-<p>${b.trend < 0 ? L(`อัตรานี้ลดลงราวปีละ ${trend} ในช่วงที่ผ่านมา${kind === 'subdistrict' ? ' (แนวโน้มของทั้งอำเภอหรือเขต)' : ''} จึงคาดว่ายังลดต่อ แต่ช้าลงทุกปี`, `The rate fell by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep falling, more slowly each year`)
+<p>${b.trend < 0 ? L(`อัตรานี้ลดลงราวปีละ ${trend} ในช่วงที่ผ่านมา${kind === 'subdistrict' ? ' (แนวโน้มของทั้งอำเภอหรือเขต)' : ''} จึงคาดว่าจะลดต่อ แต่ลดช้าลงทุกปี`, `The rate fell by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep falling, more slowly each year`)
     : L(`อัตรานี้เพิ่มขึ้นราวปีละ ${trend} ในช่วงที่ผ่านมา${kind === 'subdistrict' ? ' (แนวโน้มของทั้งอำเภอหรือเขต)' : ''} จึงคาดว่ายังเพิ่มต่อ แต่ช้าลงทุกปี`, `The rate rose by about ${trend} a year lately${kind === 'subdistrict' ? ' (the trend of the whole district)' : ''}, so it is taken to keep rising, more slowly each year`)}</p></section>
 <section class="method-step"><h3><span class="step-number">3</span>${L('ทำซ้ำ 5 ปี แล้วรวมกัน', 'Repeat for five years and add up')}</h3>
 <p class="step-title">${L('แต่ละปีคนเพิ่มหรือลดจากอะไร', 'What adds and takes away people each year')}</p>${yearly}
 <ul class="trend-legend"><li><i class="key-box gen-s1"></i>${L('เด็กเกิดใหม่', 'Newborn')}</li><li><i class="key-box gen-s9"></i>${L('คนเดิม เปลี่ยนสุทธิ (เสียชีวิต ย้ายเข้า–ออก แก้ทะเบียน)', 'Everybody else, net (deaths, moves, corrections of the register)')}</li><li><i class="key-line"></i>${L('ผลรวมของปี', 'Sum of the year')}</li></ul>
-<p>${L(`5 ปีข้างหน้า เด็กเกิดใหม่ราว <b>${change(born5, true)}</b> คนเดิมเปลี่ยนสุทธิราว <b>${change(rest5, true)}</b> รวมราว <b>${change(born5 + rest5, true)}</b> คน`, `Over the next five years: newborn about <b>${change(born5, true)}</b>, everybody else about <b>${change(rest5, true)}</b>, together about <b>${change(born5 + rest5, true)}</b>`)}${parent ? L(` · ปรับแต่ละอายุและเพศให้รวมกันเท่ากับ${parent}`, ` · each age and sex is scaled so the parts add up to ${parent}`) : ''}</p></section>
+<p>${L(`ใน 5 ปีข้างหน้า เด็กเกิดใหม่ราว <b>${change(born5, true)}</b> คน · คนเดิมเปลี่ยนสุทธิราว <b>${change(rest5, true)}</b> คน · รวมราว <b>${change(born5 + rest5, true)}</b> คน`, `Over the next five years: newborn about <b>${change(born5, true)}</b>, everybody else about <b>${change(rest5, true)}</b>, together about <b>${change(born5 + rest5, true)}</b>`)}${parent ? L(` · ปรับแต่ละอายุและเพศให้รวมกันเท่ากับ${parent}`, ` · each age and sex is scaled so the parts add up to ${parent}`) : ''}</p></section>
 <section class="method-step"><h3><span class="step-number">✓</span>${L('ลองทายอดีตก่อน', 'Tried on the past first')}</h3>
-<p class="step-title">${L(`ใช้ข้อมูลถึง ธ.ค. 2563 ทาย ธ.ค. 2568 แล้วเทียบค่าจริงของ ${peers}`, `From data to Dec 2020, Dec 2025 was projected and compared with what was measured in ${peers}`)}</p>${missChart(tests)}
-<p class="hint">${L('เด็กที่ยังไม่เกิดเป็นส่วนที่ไม่แน่ที่สุด และเมื่อทดสอบวิธีนี้มักคาดเด็กเกิดใหม่สูงไป', 'Children not born yet are the least certain part, and when tested the method tended to put the newborn too high')}</p></section>
+<p class="step-title">${L(`ใช้ข้อมูลถึง ธ.ค. 2563 ทาย ธ.ค. 2568 แล้วเทียบกับค่าจริงของ ${peers}`, `From data to Dec 2020, Dec 2025 was projected and compared with what was measured in ${peers}`)}</p>${missChart(tests)}
+<p class="hint">${L('เด็กที่ยังไม่เกิดเป็นส่วนที่ไม่แน่นอนที่สุด และจากการทดสอบ วิธีนี้มักคาดจำนวนเด็กเกิดใหม่สูงเกินจริง', 'Children not born yet are the least certain part, and when tested the method tended to put the newborn too high')}</p></section>
 </div>`;
 }

@@ -82,7 +82,7 @@ export function pyramidHtml(index, area, selected, comparison, segments, {L, fmt
     const excluded = round.out == null ? '' : L(
       `ไม่อยู่ในพีระมิด ${fmt(round.out)} คน (คนสัญชาติอื่น ทะเบียนบ้านกลาง คนระหว่างย้าย และระเบียนที่ไม่มีอายุ)`,
       `Outside the pyramid: ${fmt(round.out)} people (non-Thai nationals, people in the central house register, people transferring registration, and records without an age)`);
-    const shape = L(`อ่านรูปทรงรวม ไม่ใช่ตัวเลขรายแท่ง${projected?.changed ? ' · ใช้สมมติฐานที่เปลี่ยน' : ''}`, `Read the overall shape, not single bars${projected?.changed ? '. Uses the changed assumption' : ''}`);
+    const shape = L(`ดูรูปทรงโดยรวม ไม่ใช่ตัวเลขรายแท่ง${projected?.changed ? ' · ใช้สมมติฐานที่เปลี่ยน' : ''}`, `Read the overall shape, not single bars${projected?.changed ? '. Uses the changed assumption' : ''}`);
     return `<p>${[round.label, round.coverage, round.ahead ? shape : round.values ? excluded : noData].filter(Boolean).join(' · ')}</p>`;
   }).join('');
   const crossesBreak = segments?.length > 1 &&

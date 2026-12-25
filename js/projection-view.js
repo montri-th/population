@@ -133,7 +133,7 @@ export function findingText(o, lang) {
   const about = peopleText(aboutText(v, lang), lang), range = aboutText([lo, hi], lang);
   const who = o.group === 'tot' ? about : pick(lang, `${th}ราว ${peopleText(aboutText(v, lang), lang)}`, `${aboutText(v, lang)} ${en}`);
   if (lo <= base && base <= hi) {
-    return pick(lang, `${end} คาดว่าจะมี${o.group === 'tot' ? `ราว ${about}` : who} (ช่วง ${range}) ใกล้เคียง ${numberText(base, lang)} คนเมื่อ ${start} จนยังบอกไม่ได้ว่าจะเพิ่มหรือลด`,
+    return pick(lang, `${end} คาดว่าจะมี${o.group === 'tot' ? `ราว ${about}` : who} (ช่วง ${range}) ใกล้เคียงกับ ${numberText(base, lang)} คนเมื่อ ${start} จึงยังบอกไม่ได้ว่าจะเพิ่มหรือลด`,
       `${end}: about ${who} (range ${range}), too close to the ${numberText(base, lang)} of ${start} to say whether it will rise or fall`);
   }
   const change = peopleText(aboutText(Math.abs(v - base), lang), lang), share = percentText((v / base - 1) * 100, lang).replace(/^[+−]/, '');
@@ -193,7 +193,7 @@ export function cautions(o, index, lang) {
   const out = [];
   if (o.moved) {
     const m = index.districtMoves;
-    out.push({id: 'moved', text: pick(lang, `ทะเบียนของ${o.thai.district}นี้เปลี่ยนถึง ${missText(o.moved, lang)} ในปีเดียว ${o.thai.districts}แบบนี้เคยคลาดกลางถึง ${missText(m.moved.mdape, lang)} (${o.thai.districts}อื่น ${missText(m.others.mdape, lang)}) ค่าจริงจึงอาจอยู่นอกแถบ`,
+    out.push({id: 'moved', text: pick(lang, `ทะเบียนของ${o.thai.district}นี้เปลี่ยนถึง ${missText(o.moved, lang)} ในปีเดียว ${o.thai.districts}แบบนี้ครึ่งหนึ่งเคยคลาดเกิน ${missText(m.moved.mdape, lang)} (${o.thai.districts}อื่น ${missText(m.others.mdape, lang)}) ค่าจริงจึงอาจอยู่นอกช่วง`,
       `This district's register moved ${missText(o.moved, lang)} in one year. Districts like this missed by ${missText(m.moved.mdape, lang)} at the median (others ${missText(m.others.mdape, lang)}), so the actual value may fall outside the band.`)});
   }
   if (o.special) {
@@ -206,7 +206,7 @@ export function cautions(o, index, lang) {
 /** Why an area has no projection: its register jumped, and the class it belongs to misses the test. */
 export function withheldText(o, index, lang) {
   const t = index.tested.un.tot, limit = missText(index.method.notProjected.yearlyChange, lang), own = o.change >= index.method.notProjected.yearlyChange;
-  return pick(lang, `ไม่แสดงประมาณการของ${o.thai.subdistrict}นี้ เพราะ${own ? `คนในทะเบียนเปลี่ยนถึง ${missText(o.change, lang)} ในปีเดียว` : `ทะเบียนของ${o.thai.district}นี้เปลี่ยนเกิน ${limit} ในปีเดียว`} ${o.thai.subdistricts}แบบนี้คลาดกลาง ${missText(t.mdape, lang)} เมื่อทดสอบล่วงหน้า 5 ปี เกินเกณฑ์ 3%`,
+  return pick(lang, `ไม่แสดงประมาณการของ${o.thai.subdistrict}นี้ เพราะ${own ? `คนในทะเบียนเปลี่ยนถึง ${missText(o.change, lang)} ในปีเดียว` : `ทะเบียนของ${o.thai.district}นี้เปลี่ยนเกิน ${limit} ในปีเดียว`} ${o.thai.subdistricts}แบบนี้ครึ่งหนึ่งคลาดเกิน ${missText(t.mdape, lang)} เมื่อทดสอบล่วงหน้า 5 ปี ซึ่งเกินเกณฑ์ 3%`,
     `No projection is shown for this subdistrict: ${own ? `its register moved ${missText(o.change, lang)} in one year` : `its district's register moved more than ${limit} in one year`}. Subdistricts like this missed by ${missText(t.mdape, lang)} at the median five years ahead, over the 3% limit.`);
 }
 
@@ -260,9 +260,9 @@ export function outlookChart(o, {changed = null, newest = null, year = null, lan
   const swatch = cls => `<polyline class="${cls}" points="2,6 26,6"/>`;
   const legend = [key(`<g class="trend-s8">${swatch('trend-line')}<circle class="trend-marker" cx="14" cy="6" r="3"/></g>`, pick(lang, 'วัดจริง', 'Measured'))];
   if (projected) legend.push(key(swatch('proj-halo') + swatch('proj-line'), changed ? pick(lang, 'ค่าที่แนะนำ', 'Recommended') : pick(lang, 'ประมาณการ', 'Projection')));
-  if (band) legend.push(key('<rect class="proj-band" x="2" y="1" width="24" height="10" rx="2"/>', pick(lang, 'ช่วงที่ค่าจริงตก 8 ใน 10 ครั้งเมื่อทดสอบ', 'Where the actual value fell 8 times in 10 when tested')));
+  if (band) legend.push(key('<rect class="proj-band" x="2" y="1" width="24" height="10" rx="2"/>', pick(lang, 'ช่วงที่ครอบค่าจริง 8 ใน 10 ครั้งเมื่อทดสอบ', 'Where the actual value fell 8 times in 10 when tested')));
   if (changed) legend.push(key(`<g class="trend-s2 proj-changed">${swatch('trend-line')}<rect class="trend-marker" x="11" y="3" width="6" height="6"/></g>`, pick(lang, 'สมมติฐานที่เปลี่ยน', 'Changed assumption')));
-  const label = projected ? (changed ? pick(lang, 'กราฟค่าวัดจริงและประมาณการสองสมมติฐาน', 'Measured figures and two projected settings') : findingText(o, lang)) : pick(lang, 'กราฟค่าวัดจริงทุกเดือนธันวาคม', 'Measured figures each December');
+  const label = projected ? (changed ? pick(lang, 'กราฟค่าวัดจริงและประมาณการสองสมมติฐาน', 'Measured figures and two projected settings') : findingText(o, lang)) : pick(lang, 'กราฟค่าวัดจริง ปีต่อปี (เดือนธันวาคม)', 'Measured figures each December');
   return `<figure class="trend-figure proj-figure"><div class="proj-sides" style="--measured:${share}" aria-hidden="true"><span>${pick(lang, 'วัดจริง', 'Measured')}</span><span>${projected ? projectionWord(lang) : pick(lang, 'ไม่แสดง', 'Not shown')}</span></div>`
     + `<div ${plotAttrs(lang)}>${yAxisHtml(axis, lang)}<svg class="trend-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" focusable="false">${svg}${hitsSvg(cells)}</svg>${TIP_HTML}`
     + `<div class="proj-x" style="--measured:${share}" aria-hidden="true">${[o.months[0], o.months[b], last(o.years)].map(p => { const [month, year] = periodLabel(p, lang).split(' '); return `<span><span class="x-month">${esc(month)} </span>${esc(year)}</span>`; }).join('')}</div></div>`
