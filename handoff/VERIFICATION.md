@@ -1,6 +1,6 @@
 # Population review
 
-Release candidate 0.6.0. Publication follows the owner's approval of the merge to `main`, after Administrative Area 0.14.0. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
+Release candidate 0.6.0. Publication follows the owner's approval of the merge to `main`, after Administrative Area 0.16.0. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
 
 ## Today's count and wider ranges candidate (0.6.0 · cache tag 20261225-r9 · 2026-12-25)
 
