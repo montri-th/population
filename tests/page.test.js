@@ -3,11 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {contextOf} from '../js/context.js';
-import {renderPanel, shortFinding} from '../js/panel.js';
+import {decembersText, renderPanel, shortFinding} from '../js/panel.js';
 import {tableHeads, tableRows, trayView} from '../js/tray.js';
 import {buildState, plain, read} from './helpers.js';
 
-const state = await buildState({provinces: ['KKN', 'BKK', 'TRT', 'AYA'], places: true});
+const state = await buildState({provinces: ['KKN', 'BKK', 'TRT', 'AYA', 'PKN'], places: true});
 const at = (place, more = {}) => contextOf({...state, at: place, ...more});
 const panel = (place, more) => renderPanel(at(place, more)), tray = (place, tab, more) => trayView(at(place, more), tab, new Map()).html;
 const root = new URL('../', import.meta.url), text = path => readFileSync(new URL(path, root), 'utf8');
@@ -31,14 +31,28 @@ test('a measured year speaks of what was measured and never of a projection', ()
   assert.match(now, /ธ\.ค\. 2568 · วัดจริง 1,757,961 คนในทะเบียน อายุ 60 ปีขึ้นไป 22\.4% \(ประเทศไทย 21\.8%\)/);
 });
 
-test('Bangkok before December 2017 leaves out the two districts the source does not have, in the figure and in words', () => {
+test('Bangkok before December 2017 is whole: the register\'s own rows fill its two districts, and the page says where they come from', () => {
   const words = plain(panel('BKK', {year: 2015}));
-  assert.match(words, /−4\.0% คนในทะเบียนลดลง 215,267 คน เหลือ 5,102,410 คน/);
-  assert.match(words, /ไม่รวมเขตบางนาและเขตบางบอน ซึ่งต้นทางไม่มีข้อมูลก่อน ธ\.ค\. 2560/);
+  assert.match(words, /−4\.2% คนในทะเบียนลดลง 232,657 คน เหลือ 5,280,172 คน/);
+  assert.ok(!/ไม่รวมเขตบางนา|ไม่มีข้อมูลของเขตบางนา/.test(words), 'nothing is left out any more');
+  assert.match(words, /ตัวเลข ธ\.ค\. 2558–2559 รวมคนที่เติมจากไฟล์สถิติของกรมการปกครองโดยตรง เพราะข้อมูลในระบบ CityMETER ไม่มีส่วนนั้น/);
+  assert.deepEqual([decembersText([2013, 2014, 2015, 2016, 2017, 2019]), decembersText([2014]), decembersText([2013, 2015, 2016])], ['ธ.ค. 2556–2560 และ 2562', 'ธ.ค. 2557', 'ธ.ค. 2556 และ 2558–2559']);
+  const district = plain(panel('BKK/D/1047', {year: 2015}));
+  assert.match(district, /ธ\.ค\. 2558 → ธ\.ค\. 2568 · วัดจริง −9\.5% คนในทะเบียนลดลง 8,626 คน เหลือ 82,110 คน/);
+  assert.match(district, /ตัวเลข ธ\.ค\. 2558–2560 รวมคนที่เติมจากไฟล์สถิติของกรมการปกครองโดยตรง/);
+  assert.equal(shortFinding(at('BKK/D/1047', {year: 2015})), 'เขตบางนา: คนในทะเบียนลดลง 9.5% จาก ธ.ค. 2558');
   assert.match(plain(panel('BKK/S/103401', {year: 2015})), /ไม่มีข้อมูลของ ธ\.ค\. 2558 ก่อน ธ\.ค\. 2560 ตัวเลขของที่นี่รวมพื้นที่ที่แยกออกไปแล้ว/);
-  assert.match(plain(panel('BKK/D/1047', {year: 2015})), /ต้นทางไม่มีข้อมูลของพื้นที่นี้ก่อน ธ\.ค\. 2560/);
-  assert.equal(shortFinding(at('BKK/D/1047', {year: 2015})), 'เขตบางนา: ไม่มีข้อมูลของ ธ.ค. 2558');
+  assert.match(plain(panel('BKK/S/104702', {year: 2015})), /ทะเบียนเริ่มนับที่นี่แยกเป็นของตัวเองตั้งแต่ ธ\.ค\. 2560 ก่อนนั้นนับรวมอยู่กับพื้นที่เดิม จึงไม่มีตัวเลขย้อนหลัง/);
+  assert.equal(shortFinding(at('BKK/S/104702', {year: 2015})), 'แขวงบางนาเหนือ: ไม่มีข้อมูลของ ธ.ค. 2558');
   assert.match(text('index.html'), /data-span="ahead"[^>]*>อนาคต<\/button>/);
+});
+
+test('the one gap that is left is named, and an early year is compared without it', () => {
+  const words = plain(panel('PKN/S/770206', {year: 2020}));
+  assert.match(words, /\+0\.3% คนในทะเบียนเพิ่มขึ้น 28 คน เป็น 9,754 คน/);
+  assert.match(words, /นับเฉพาะส่วนที่มีข้อมูลทั้งสองปี ไม่รวมส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่ ซึ่งข้อมูลในระบบ CityMETER เริ่มนับเมื่อ ธ\.ค\. 2566/);
+  assert.match(plain(panel('PKN', {year: 2025})) + plain(tray('PKN', 'generations')), /ก่อน ธ\.ค\. 2566 ข้อมูลในระบบ CityMETER ยังไม่นับส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่ \(1,466 คน ณ เดือนนั้น\) เส้นจึงขาดช่วง/);
+  assert.ok(!/ข้อมูลในระบบ CityMETER ยังไม่นับ/.test(plain(panel('TH', {year: 2025})) + plain(tray('TH', 'generations'))), 'too small a part of the country to break its line');
 });
 
 test('an area without a projection says why, shows what was measured and sends to the district', () => {

@@ -1,10 +1,12 @@
 /**
- * CityMETER · Population — the tray under the map (HTML strings): three views of the open area, one press each.
+ * CityMETER · Population — the tray under the map (HTML strings): four views of the open area, one press each.
  *
  *   areas        “เปรียบเทียบพื้นที่”, the family's: every area the map colours, in the map's own colours, ordered by the reading
  *                on view; at the country level also the districts and the subdistricts of the whole country
  *   generations  “รายรุ่น ปีต่อปี”: everybody by single age in the year on view, the generations every December, and the figures
  *   method       “วิธีคาดการณ์”: the calculation step by step with the area's own figures, and how far it missed before
+ *   history      “ทดสอบย้อนหลัง”: the same method run from every December since 2000 on the register's own files, beside what
+ *                the register then held (js/history-view.js)
  *
  * The generations and the method always use the recommended, tested setting. Words and marks are in js/cohort-view.js.
  */
@@ -14,12 +16,14 @@ import {fixed, round3} from './projection-view.js';
 import {ageProfile, comparedWith, december, generationCards, generationSeries, generationTable, generationName, method, num, people} from './cohort-view.js';
 import {isModelled, SPAN, YEARS} from './years.js';
 import {directionOf} from './readings.js';
+import {historyView, testedAreaOf} from './history-view.js';
 import {ARROW, DIRECTION, GROUP_WORDS, halves, historyNotes, projectedTag, share, spanText} from './panel.js';
 
 export const TRAY_TABS = Object.freeze([
   {id: 'areas', label: L('เทียบพื้นที่', 'Compare areas')},
   {id: 'generations', label: L('รายรุ่น ปีต่อปี', 'Generations')},
   {id: 'method', label: L('วิธีคาดการณ์', 'Method')},
+  {id: 'history', label: L('ทดสอบย้อนหลัง', 'Back-test')},
 ]);
 const LIMIT = 60;
 const signedPeople = (v, ahead) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(ahead ? round3(v) : v))}`;
@@ -112,11 +116,24 @@ function methodView(c) {
   return method({years, at, name: c.areas.html(at, {word: kind !== 'province'}), parent: parent ? c.areas.html(parent, {word: parent !== 'TH'}) : '', cube: c.cube, bornIn: c.bornIn, tests, peers});
 }
 
+// ---- the long test ----
+function historyTab(c) {
+  const {years, at, index} = c, kind = kindOf(at), tested = c.history ? testedAreaOf(c.history, at) : null;
+  if (!tested || (!tested.own && !c.ready)) return `<p class="hint">${L('กำลังโหลดผลทดสอบย้อนหลัง…', 'Loading the back-test…')}</p>`;
+  const bangkok = provinceOf(at) === 'BKK', klass = years.testedAs(at), own = tested.own ? null : index.tested[klass][c.group];
+  const level = own && {mdape: own.mdape, p90: own.p90,
+    noun: kind === 'district' ? L(bangkok ? 'ระดับเขต' : 'ระดับอำเภอ', 'Districts') : L(bangkok ? 'ระดับแขวง' : 'ระดับตำบล', 'Subdistricts'),
+    peers: kind === 'district' ? L('928 เขตและอำเภอ', 'the 928 districts') : L(`${num(own.n)} แขวงและตำบลกลุ่มเดียวกัน`, `${num(own.n)} subdistricts of the same class`)};
+  return historyView({doc: c.history, id: tested.id, own: tested.own, group: c.group, picked: c.start, level, folds: c.folds,
+    name: c.areas.name(tested.id), open: c.areas.html(at, {word: true}), who: GROUP_WORDS[c.group].who, provinceName: id => c.areas.name(id)});
+}
+
 /** {scope: the line beside the tabs, html} of the tray on view. */
 export function trayView(c, tab, fills) {
   const name = c.areas.name(c.at === 'TH' ? 'TH' : c.at, {word: true});
   if (tab === 'generations') return {scope: name, html: generationsView(c)};
   if (tab === 'method') return {scope: name, html: methodView(c)};
+  if (tab === 'history') return {scope: `${c.areas.name(kindOf(c.at) === 'country' ? 'TH' : provinceOf(c.at))} · ${GROUP_WORDS[c.group].tile} · ${L('คาดล่วงหน้า 5 ปี', 'five years ahead')}`, html: historyTab(c)};
   return {scope: `${c.areas.name(c.mapAt, {word: true})} · ${GROUP_WORDS[c.group].tile} · ${spanText(c.year)}`, html: areasView(c, fills)};
 }
 

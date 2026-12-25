@@ -18,7 +18,7 @@
 import './lang.js';
 import {registerAreaNames} from './lang.js';
 import {createAreas, districtOf, EN, esc, insideWord, kindOf, L, levelWord, parentOf, provinceOf} from './areas.js';
-import {detailPack, frameOf, json, phaseTwoData, placesData, projectionFile, projectionIndex, provinceOutlines, publishedProjection, yearsData} from './data.js';
+import {detailPack, frameOf, historyData, json, phaseTwoData, placesData, projectionFile, projectionIndex, provinceOutlines, publishedProjection, yearsData} from './data.js';
 import {codecOptions, readAddress, writeAddress} from './address.js';
 import {contextOf, mapLevelOf} from './context.js';
 import {GROUPS} from './projection-model.js';
@@ -52,7 +52,7 @@ const month = p => periodLabel(p, LANG_ID), capital = text => text.charAt(0).toU
 
 const state = {
   at: 'TH', group: 'tot', year: SPAN.last, by: 'district', setting: {mig: 'now', births: 'trend'},
-  view3d: false, tableOpen: false, page: 0, tray: false, tab: 'areas', scope: 'here', picked: '', bornIn: null, direction: '', folds: {},
+  view3d: false, tableOpen: false, page: 0, tray: false, tab: 'areas', scope: 'here', picked: '', bornIn: null, direction: '', folds: {}, history: null, historyFailed: false, start: null,
   monthly: {measure: '', chip: 'all', chart: 'auto'}, pyramid: {period: '', compare: '', chosen: false}, playing: 0,
   latest: null, areas: null, index: null, years: null, readings: null, places: null, provincesGeo: null,
   docs: new Map(), files: new Map(), phases: new Map(), frames: new Map(), loading: new Map(),
@@ -115,11 +115,18 @@ const PARTIAL = {
   published: ['ช่วงความคลาดเคลื่อนของจังหวัดนี้', 'ไม่แสดงกราฟและช่วงความคลาดเคลื่อนรายอำเภอ', 'The error ranges of this province', 'District charts and ranges are not shown'],
   frames: ['ขอบเขตอำเภอและตำบล', 'แผนที่ไม่แสดงอำเภอและตำบล แผงข้อมูลและตารางยังใช้ได้', 'District and subdistrict outlines', 'The map shows no districts or subdistricts; the panel and the table still work'],
   provinces: ['ขอบเขตจังหวัด', 'แผนที่ไม่แสดงจังหวัด แผงข้อมูลและตารางยังใช้ได้', 'Province outlines', 'The map shows no provinces; the panel and the table still work'],
+  history: ['ผลทดสอบย้อนหลัง', 'ถาด “ทดสอบย้อนหลัง” ไม่แสดงภาพและตาราง ส่วนอื่นของหน้ายังใช้ได้', 'The back-test', 'The “Back-test” view shows no pictures or tables; the rest of the page still works'],
   places: ['รายชื่ออำเภอและตำบลทั่วประเทศ', 'ค้นหาตำบลและอันดับทั่วประเทศใช้ไม่ได้', 'The nationwide list', 'Subdistrict search and nationwide rankings are not available'],
 };
 function partial(key) {
   const w = PARTIAL[key];
   if (w) dispatchEvent(new CustomEvent('citymeter:partial', {detail: {id: key, label: w[0], effect: w[1], labelEn: w[2], effectEn: w[3]}}));
+}
+/** The long test is read when its view opens, once. */
+async function ensureHistory() {
+  if (state.history || state.historyFailed) return state.history;
+  try { state.history = await historyData(VERSION); } catch (e) { console.warn('Back-test', e); state.historyFailed = true; partial('history'); }
+  return state.history;
 }
 async function ensurePlaces() {
   if (state.places) return state.places;
@@ -167,7 +174,7 @@ function update({fit = false, fromHistory = false, top = false} = {}) {
   renderTray(c);
   renderTable(c);
   document.title = pageTitle(c.at === 'TH' ? 'Population' : c.areas.name(c.at));
-  $('announcement').textContent = c.reading.state === 'loading' ? '' : shortFinding(c);
+  $('announcement').innerHTML = c.reading.state === 'loading' ? '' : findingHtml(c);
   if (!fromHistory) save();
   if (fit) fitView();
 }
@@ -199,10 +206,12 @@ function renderControls(c) {
   $('by-switch').hidden = kindOf(c.at) !== 'province';
   for (const b of $('by-switch').querySelectorAll('button')) { b.textContent = capital(insideWord(provinceOf(c.at), b.dataset.id)); b.setAttribute('aria-pressed', String(b.dataset.id === state.by)); }
 }
+/** The short finding, with the area's name marked as Thai where it has no English one. */
+const findingHtml = c => esc(shortFinding(c)).replace(esc(c.areas.name(c.at, {word: true})), c.areas.html(c.at, {word: true}));
 function renderAha(c) {
   const el = $('map-aha');
   el.hidden = c.reading.state === 'loading';
-  el.innerHTML = el.hidden ? '' : `<div><h2>${esc(shortFinding(c))}</h2></div><button type="button" class="btn" data-action="open-panel">${L('ดูต่อ', 'More')}</button>`;
+  el.innerHTML = el.hidden ? '' : `<div><h2>${findingHtml(c)}</h2></div><button type="button" class="btn" data-action="open-panel">${L('ดูต่อ', 'More')}</button>`;
 }
 
 /* ---------- the folded parts of the panel ---------- */
@@ -505,6 +514,7 @@ function renderTray(c) {
   $('insights').classList.toggle('is-collapsed', !state.tray);
   document.querySelector('.map-panel').classList.toggle('is-under-tray', state.tray);
   $('insights').dataset.tab = state.tab;
+  if (state.tray) $(`tab-${state.tab}`).scrollIntoView({block: 'nearest', inline: 'nearest'});
   $('toggle-insights').setAttribute('aria-expanded', String(state.tray));
   $('toggle-insights').textContent = state.tray ? L('ย่อ', 'Hide') : L('เปิดกราฟ', 'Open');
   const ownYear = state.tray && state.tab === 'generations';
@@ -514,6 +524,7 @@ function renderTray(c) {
   $('chart').setAttribute('aria-labelledby', `tab-${state.tab}`);
   if (!state.tray) { $('chart').replaceChildren(); return; }
   if (state.tab === 'areas' && c.at === 'TH' && c.scope !== 'here' && !state.places) ensurePlaces().then(() => renderTray(ctx()));
+  if (state.tab === 'history' && !state.history && !state.historyFailed) ensureHistory().then(() => renderTray(ctx()));
   const chart = $('chart'), y = chart.scrollTop, same = chart.dataset.tab === state.tab;
   write(chart, view.html);
   chart.dataset.tab = state.tab;
@@ -578,6 +589,7 @@ function onAction(event) {
     open: () => open(id), group: () => choose({group: id, monthly: {...state.monthly, measure: ''}}), by: () => choose({by: id, direction: ''}), direction: () => choose({direction: state.direction === id ? '' : id}),
     tray: () => openTray(!(state.tray && state.tab === id && b.closest('.insight-heading')), {tab: id, focus: true}), scope: () => { state.scope = id; renderTray(ctx()); },
     'pick-generation': () => { state.picked = state.picked === id ? '' : id; renderTray(ctx()); },
+    start: () => { if (id) { state.start = Number(id); renderTray(ctx()); $('chart').querySelector(`[data-action="start"]:not([disabled])`)?.focus({preventScroll: true}); } },
     'born-back': () => stepBorn(-1), 'born-on': () => stepBorn(1),
     'assume-reset': () => choose({setting: {mig: 'now', births: 'trend'}}), range: () => { state.monthly.chip = id; fillMonthly(ctx()); },
     play, 'open-panel': openMobilePanel, help: () => openHelp(id),

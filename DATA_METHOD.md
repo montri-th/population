@@ -22,7 +22,7 @@ The age groups cover people with an age in the register. Women aged 15–59 are 
 
 `data/latest.json` contains one month for every area and measure, with the source commit and SHA-256 of all 78 packs. `scripts/build-latest.py` reads committed bytes. It checks sums where all contributing values are measured and checks the country value in each province pack against the country pack.
 
-The browser reads the same packs over the relative Administrative Area URL and verifies the bytes against the snapshot receipt. The trend uses the shared renderer (`js/shell/trend.js`). A province compares with Thailand and a district with its province. Comparison graphs default to a common base month within each consistent definition, set to index 100. The table and the optional count axis show raw people counts. The country graph uses people. Definition breaks and gaps are retained. Ages and boundaries follow the pack's definitions. The source of the total series changes in October 2015. Bangkok has a further break from October 2017 (see *What the source lacks*). The monthly chart is folded in the panel; the rest of the page reads one December against another.
+The browser reads the same packs over the relative Administrative Area URL and verifies the bytes against the snapshot receipt. The trend uses the shared renderer (`js/shell/trend.js`). A province compares with Thailand and a district with its province. Comparison graphs default to a common base month within each consistent definition, set to index 100. The table and the optional count axis show raw people counts. The country graph uses people. Definition breaks and gaps are retained. Ages and boundaries follow the pack's definitions. The source of the total series changes in October 2015. Bangkok has a further break from October 2017, because the packs do not have Bang Na and Bang Bon before it (see *What production lacks*). The monthly chart is folded in the panel; the rest of the page reads one December against another.
 
 ## Subdistricts and age pyramids / ตำบลและพีระมิดอายุ
 
@@ -69,19 +69,29 @@ The page has one year and one age group on view, and every part of it reads the 
 A change ahead counts as a gain or a loss only when December 2025 lies outside the range. Otherwise the page says it cannot tell yet: in December 2030 that is 8 of the 77 provinces, 120 of the 928 districts and 1,563 of the 7,083 subdistricts shown.
 หน้ามีปีเดียวและช่วงอายุเดียวที่เลือกอยู่ ทุกส่วนอ่านค่าเดียวกัน การเปลี่ยนในอนาคตนับว่าเพิ่มหรือลดเมื่อค่า ธ.ค. 2568 อยู่นอกช่วงคลาดเคลื่อนเท่านั้น ไม่เช่นนั้นหน้าจะบอกว่ายังไม่ชัด
 
-People are those with an age in the register, the same count at both ends and in the projection. Every measured December by single age comes from the production answers behind `data/subdistricts`: `data/projection/years.json` holds the country and the provinces, and field `h` of `data/projection/<PROVINCE>.json` every subdistrict; a district adds up its subdistricts.
+People are those with an age in the register, the same count at both ends and in the projection. Every measured December by single age comes from the production answers behind `data/subdistricts` and, for the few rows production does not have, from the register's own files (see *What production lacks*): `data/projection/years.json` holds the country and the provinces, and field `h` of `data/projection/<PROVINCE>.json` every subdistrict; a district adds up its subdistricts, and its field `x` holds the people counted for the district but for none of its subdistricts.
 
 *What changes the number* splits the change of a group by single age, over the span on view: people who reach its first age (or are born), people who pass its last age, and the net change of those who stay in it. The three add up to the whole change. The last one holds deaths, moves in and out and corrections of the register together; they are not separated.
 
-### What the source lacks / ส่วนที่ต้นทางไม่มี
+### What production lacks, and the register's own files / ส่วนที่ขาด และไฟล์ของทะเบียนเอง
 
-- **Bang Na and Bang Bon, before December 2017.** The source has no figures for these two districts of Bangkok until their new แขวง start in late 2017 (191,454 people that December). Bangkok and Thailand therefore step up in that month. The page does not read this as growth: the line breaks there, and an earlier December is compared with December 2025 on the places both have. Without the correction Bangkok would seem to lose 0.7 % from December 2015 to December 2025; on the same places it lost 4.0 %. Measured this way the country's year to December 2017 is like its neighbours, so what looked like a jump of the register was the missing districts.
-- **Tha Faek (530407), before December 2015.** The same for one ตำบล of Nam Pat, Uttaradit (4,454 people).
-- **Five แขวง redrawn in late 2017** (Bang Chak, Sam Sen Nai, Din Daeng, Suan Luang, Saphan Sung) held the areas that split off from them. Their figures before December 2017 are on another outline and are not shown. Their districts go on without a break.
-- The build finds these from the figures alone (`register_history` in `scripts/build-projection.py`): a subdistrict that starts late either split from a neighbour that loses a tenth or more that December, or its people are missing above it. `years.json` carries both lists.
+The figures of CityMETER production start from open files of the Department of Provincial Administration (กรมการปกครอง · สถิติจำนวนประชากรแยกรายอายุ, `stat.bora.dopa.go.th`): one text file per province and December, with men and women by single age for every registry office and its subdistricts. This build read them on 25 December 2026. Of the 1,001 province-Decembers from 2013 to 2025, 983 are the same in production by single age and sex. The other 18 differ only by the parts below, each traced to its rows in the files.
+
+| Part | Decembers production lacks | People, first → last of them | On the page |
+| --- | --- | ---: | --- |
+| เขตบางนา, Bangkok (1047) | 2013–2016, and 600 people of 2017 | 92,781 → 89,508 | filled from the file |
+| เขตบางบอน, Bangkok (1050) | 2013–2016, 353 people of 2017 and one of 2019 | 104,061 → 104,142 | filled from the file |
+| ตำบลท่าแฝก, Uttaradit (530407; the files list it under อำเภอท่าปลา) | 2013–2014 | 4,422 → 4,433 | filled from the file |
+| the part of ตำบลสามกระทาย (770206), Prachuap Khiri Khan, inside เทศบาลตำบลไร่ใหม่ | 2013–2022 | 1,394–1,472 a year | not filled: compared like for like |
+
+- **Filled.** `data/register/fill.json` keeps the rows with the name, size and SHA-256 of their files. They enter the measured Decembers of the district, the province and the country, and nothing else: no projection, band, tested miss or base year uses them, and every projected figure is the same as before. Before 2017 the two Bangkok districts have one แขวง row each, for the whole district, so their แขวง of today show nothing before they were counted on their own. The panel names the Decembers that hold filled people (where they are a thousandth of the area or more). From December 2015 to December 2025 Bangkok lost 4.2 %; without the fill it would seem to lose 0.7 %.
+- **Not filled.** In the files, the municipality of ไร่ใหม่ holds ตำบลไร่ใหม่ and a second row without a name. Production adds that row to ตำบลสามกระทาย from December 2023 and has it nowhere before, so the subdistrict seems to grow 15 % and อำเภอกุยบุรี 3.25 % in that year. These Decembers are base years of the published projection, which is Administrative Area's and is not changed here. Until it is rebuilt with the row, the page breaks the line there, compares earlier years without the part and names it. The six subdistricts of the district stay without a projection because of this step.
+- **Thirteen แขวง counted from late 2017** have no figures before (`created` in `years.json`). **Five แขวง redrawn then** (Bang Chak, Sam Sen Nai, Din Daeng, Suan Luang, Saphan Sung) held the areas that split off from them; their figures before December 2017 are on another outline and are not shown (`redrawn`). Their districts go on without a break.
+- The monthly chart and the age-sex pyramids keep production's figures. They still lack these parts and mark the break.
+- `scripts/check-register.py` compares every province-December with the files again and stops on any difference but the named gap. `register_history` in `scripts/build-projection.py` still finds late and redrawn subdistricts from the figures alone, so a new gap would show.
 - A register that moved a tenth or more in one year inside the span is named with its year on the panel; it can be a transfer or a correction, and a span that crosses it is not a trend.
 
-ต้นทางไม่มีข้อมูลเขตบางนาและเขตบางบอนก่อน ธ.ค. 2560 หน้าจึงตัดเส้นกราฟที่เดือนนั้น และเทียบปีก่อนหน้านั้นเฉพาะพื้นที่ที่มีข้อมูลทั้งสองปี แขวงที่ถูกแบ่งใหม่ 5 แขวงไม่แสดงค่าก่อนการแบ่ง
+ตัวเลขในระบบ CityMETER มาจากไฟล์เปิดของกรมการปกครอง เมื่อเทียบ 1,001 ชุด (77 จังหวัด × 13 ปี) แยกอายุและเพศ ตรงกัน 983 ชุด ที่ต่างกันคือสี่ส่วนในตาราง หน้าเติมเขตบางนา เขตบางบอน และตำบลท่าแฝกจากไฟล์ต้นทางแล้ว ส่วนของตำบลสามกระทายยังไม่เติม เพราะเป็นปีฐานของประมาณการที่เผยแพร่ไปแล้ว หน้าจึงเทียบเฉพาะส่วนที่มีข้อมูลทั้งสองปีและบอกไว้
 
 ## Projection to December 2030 / ประมาณการถึง ธ.ค. 2573
 
@@ -138,15 +148,38 @@ Starts every December from 2020 to 2024, one to five years ahead, nationwide, ea
 
 - Children are projected too high on average in every shown class (mean miss +1.5 % at 5,000–9,999 people): births have fallen faster than the slowing trend.
 - For places of 20,000 people or more, three base years do a little better on ages 0–14 (2.98 % against 3.19 %), and the method as written on all ages (1.30 % against 1.35 %). One setting is kept for all sizes.
-- All starts lie across COVID-19, and five years ahead rests on one start, December 2020.
+- All starts lie across COVID-19, and five years ahead rests on one start, December 2020. For the country and the provinces the long test below adds 20 more starts; districts and subdistricts have no figures before December 2013 to do the same.
 - A new estate, a closed institution or a change of registration after December 2025 is not in the figures. The band is a record of past misses, not a promise.
 - A projection is no evidence of spending, customers, sales or footfall.
+
+### The long test: 21 starts since 2000 / ทดสอบย้อนหลัง 20 ปี
+
+The register's files give single ages from December 1997, so the published method (M9h, three base years) can be run as if from any December since 2000 and read against what the register counted later. `scripts/build-history.py` does this for the country and the provinces: 25 starts to December 2024, 21 of them with a full five years, each scaled to the country's projection of the same start and never to actual figures. The view “ทดสอบย้อนหลัง / Back-test” of the tray shows it for the province on view: every start's projected path beside the register, the miss of each start, and all provinces together.
+
+| Five years ahead, provinces | Cases | This method, median (8 in 10 within) | Straight line | Figure held | Inside the page's 80 % range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| all ages, starts 2000–2020 | 1,603 | 0.74 % (2.04 %) | 1.15 % | 1.84 % | 54 % |
+| all ages, starts 2000–2009 | 760 | 1.56 % (3.05 %) | 1.20 % | 2.25 % | 29 % |
+| all ages, starts 2010–2020 | 843 | 0.42 % (0.92 %) | 1.13 % | 1.64 % | 76 % |
+| ages 0–14, starts 2010–2020 | 843 | 1.43 % (2.81 %) | 3.63 % | 9.33 % | 84 % |
+| ages 15–59, starts 2010–2020 | 843 | 0.47 % (1.10 %) | 1.88 % | 2.74 % | 67 % |
+| 60 and over, starts 2010–2020 | 843 | 0.91 % (2.38 %) | 3.18 % | 18.33 % | 48 % |
+| ages 0–14, starts 2000–2009 | 760 | 3.47 % (6.94 %) | 2.15 % | 7.45 % | 46 % |
+| 60 and over, starts 2000–2009 | 760 | 2.51 % (5.58 %) | 4.61 % | 15.60 % | 20 % |
+
+- **Since 2010 the method has been far better than a straight line at every age group. Before 2010 it was not:** the straight line missed less for all ages and for children. The page shows both halves.
+- **The page's 80 % range is narrower than this record.** It comes from one start (December 2020) and held 76 % of the cases of 2010–2020 for all ages and 48 % for 60 and over; of the starts before 2010 it held 29 % and 20 %. The range is part of the published projection and is not changed here. The page says that the actual figure has fallen outside it more often than two times in ten.
+- **Marked starts.** In four files the children under one drop below half of the year before (Pathum Thani 1998: 16; Suphan Buri 1,570, Nakhon Phanom 1,537 and Roi Et 1,152 in 2003). They are missing records, not births (our inference). A start whose base years hold one of them is marked: 2000, 2001, 2003, 2004, 2005 and 2006. They stay in the figures above. Without them, 1,147 cases have a median miss of 0.59 % and 8 in 10 are within 1.58 %. December 2001 is the worst start: the base years hold Pathum Thani's 16, its birth trend shoots up, and scaling to the country then squeezes the children of every other province (median miss of all ages −5.3 %). The published base years (December 2022–2025) hold no such cell.
+- **Areas.** Bueng Kan was split from Nong Khai in 2011. Until the start of December 2013 the two are tested as one area; from then on each has its own.
+- **What it is not.** It tests the published setting on provinces and the country. It says nothing about districts and subdistricts, whose test is the one above, and it is a record, not a promise for the next five years.
+
+ไฟล์ของกรมการปกครองแยกอายุย้อนไปถึง ธ.ค. 2540 จึงลองคาดล่วงหน้า 5 ปีได้ 21 รอบ (เริ่ม ธ.ค. 2543–2563) ในระดับจังหวัดและประเทศ ตั้งแต่ปี 2553 คลาดกลาง 0.42% ดีกว่าลากเส้นตรง (1.13%) แต่รอบก่อนปี 2553 คลาดกลาง 1.56% แพ้เส้นตรง (1.20%) ช่วงคลาดเคลื่อน 80% ที่หน้าแสดงครอบค่าจริงได้ 76% ของกรณีในรอบหลังปี 2553 และได้เพียง 48% สำหรับคนอายุ 60 ปีขึ้นไป หน้าจึงบอกตรง ๆ ว่าช่วงนี้แคบกว่าที่เคยเกิดจริง
 
 ### Generations / คนแต่ละรุ่น
 
 A generation is a set of birth years (scheme `lds-report-r2`): Silent and older to 1945, Baby Boomer 1946–1964, Gen X 1965–1980, Gen Y 1981–1996, Gen Z 1997–2012, Gen Alpha 2013–2024, Gen Beta from 2025. The birth year is the December's year minus the age, so it can be one year off, and sources draw these lines differently. The page follows the same people from December 2013 to December 2030: a generation born before 2025 only loses people to deaths and moves out and gains them by moves in, so its line is the plainest view of who arrives and who leaves.
 
-The projection by generation is the published projection read along the birth year; nothing is modelled again. It has a test of its own. The ages a generation has in December 2025 are carried to every start of the back-test (Gen Z is tested on the people who were 13–28 at each start), five Decembers ahead. A generation is shown at a level or in a class only where the median miss is within 3 %, or within 8 % for the two ends of life, Silent and Beta. These two limits are this build's proposal: the 3 % is the limit of the total, the 8 % that of ages 0–14.
+The projection by generation is the published projection read along the birth year; nothing is modelled again. It has a test of its own. The ages a generation has in December 2025 are carried to every start of the back-test (Gen Z is tested on the people who were 13–28 at each start), five Decembers ahead. A generation is shown at a level or in a class only where the median miss is within 3 %, or within 8 % for the two ends of life, Silent and Beta. The owner of the demo set these two limits on 25 December 2026; they equal the limits of the total (3 %) and of ages 0–14 (8 %).
 
 | Five years ahead, median miss | Tests | Silent | Boomer | X | Y | Z | Alpha | Beta |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -172,8 +205,14 @@ The tray works the open area through with its own figures: (1) one birth year, w
 
 `data/projection/TH.json` holds the settings, bands, tested misses, the generations with their test, the country's parameters, the province figures and the SHA-256 of every province file; `<PROVINCE>.json` holds each area's parameters (base ages, sums behind the ratios, births), the subdistrict figures and their measured Decembers by single age, and is read only when a view needs it; `years.json` holds the country and the provinces every December; `data/places.json` every district and subdistrict in December 2020, 2025 and 2030, for the search and the nationwide lists; `backtest.json` holds the evidence. The answers are the ones behind `data/subdistricts`, byte for byte, and stay outside Git.
 
+`data/register/fill.json` holds the rows taken from the register's files and `data/register/history.json` the long test: for each province and the country the counted people every December from 1997 and the projected path of every start, the figures of the table above, the marked starts and one SHA-256 over the receipts of all files read. The page reads it only when the back-test view opens.
+
+The register's files are at `https://stat.bora.dopa.go.th/new_stat/file/<YYMM>/<YYMM>cc<PP>.txt`: `YYMM` is the Buddhist year and month (`6812` = December 2568 = 2025) and `PP` the province's two-digit code. They are UTF-8 with `|` between fields: a name, then men and women for ages 0 to 100 and over 100 in turn, then men, women and both for four groups that production leaves out of its ages (born in a lunar year without a date, in the central house register, not Thai, moving) and for everybody. December 1994–1996 has totals without ages. Three files of December 2019 (codes 11, 12 and 20) stop after the province's own line. The server gives no permission to read it from another site's page, so a copy is made by hand; keep it outside Git (`.cache/dopa/<YYMM>/<file>`). Run the first two scripts in this order after a new December.
+
 ```sh
+python3 -I scripts/build-history.py --register <folder> --administrativearea <clone> --check                        # needs numpy
 python3 -I scripts/build-projection.py --raw <answers> --crosswalk <S.json> --administrativearea <clone> --check   # needs numpy
+python3 -I scripts/check-register.py --register <folder> --raw <answers> --crosswalk <S.json>                      # needs numpy
 ```
 
 ## Map / แผนที่

@@ -1,6 +1,18 @@
 # Population review
 
-Release candidate 0.4.0. Publication follows the owner's approval of the merge to `main`. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
+Release candidate 0.5.0. Publication follows the owner's approval of the merge to `main`. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
+
+## Repair and long back-test candidate (0.5.0 · cache tag 20261225-r4 · 2026-12-25)
+
+- Routes: back-test of the country `?open=history` · a province `?at=KKN&open=history` · from a subdistrict, which shows its province `?at=KKN/S/400114&open=history&m=population-age-60-plus` · Nong Khai, tested with Bueng Kan in its early starts `?at=NKI&open=history` · filled district `?at=BKK/D/1047&t=2015` · filled subdistrict `?at=UTT/S/530407&t=2013` · แขวง counted on its own from 2017 `?at=BKK/S/104702&t=2015` · the one gap left `?at=PKN/S/770206&t=2020` · English `&lang=en` on any of them.
+- Register files: 2,447 files (December 1994–2025) read from the statistics site of the Department of Provincial Administration on 25 December 2026; each equals the size and SHA-256 taken when it was read. The build uses 2,219 of them, December 1997 on.
+- Measured figures: of 1,001 province-Decembers (2013–2025), 991 equal the register's file by single age and sex, and 10 lack only the part of Sam Krathai the page names (`scripts/check-register.py`). Before the fill 983 were equal.
+- Projection: every projected figure, parameter, band and tested miss is the same as in 0.4.0. The rebuilt files differ from it only in the measured rows of two districts and one subdistrict, the measured totals of Bangkok, Uttaradit and the country before December 2018 (and one person in December 2019), and the notes on them. The 82 projection files and both register files rebuild byte for byte.
+- Second calculation of the long test: plain Python written apart from the build, with its own reader of the files. 35,600 projected figures (76 or 77 areas and the country, 25 starts, up to five years, four age groups) agree to the rounding of one person, and 8,992 counted figures are the same. The table's 560 pooled figures agree too, but for single cases that lie on the edge of the range.
+- Tests: `npm test` 147 passed. The source check passed: 20,120 published figures reproduced by the browser's method, 8,364 districts and subdistricts drawn. The hub's new-demo checker passed all eleven checks with 246 of 250 published files.
+- Layout (Claude, Chromium): 21 states in both languages at 360, 393, 820, 1024, 1280, 1440 and 1920 px, dark at 360 and 1280, every fold open, 294 views, then 108 views of the changed states again after the last corrections. No side scroll, clipped or overlapping text, text under 12 px, control under 44 px, name tag under the legend, untranslated text or page error. The tested lines have 3:1 or more against every ground they lie on in both themes.
+- Use: the fourth view opens from its tab, from the panel and from the address; with the keyboard alone the starts can be stepped through to the first one, and the focus stays on the steps.
+- Not tested: screen readers, real phones, Safari and Firefox, and the page at its public address.
 
 ## Family frame and generations candidate (0.4.0 · cache tag 20261225-r3 · 2026-12-25)
 

@@ -22,7 +22,7 @@ test('the single ages of every subdistrict give back its measured pyramid in eac
       const year = Number(month.slice(0, 4));
       if (!month.endsWith('-12') || year > SPAN.base || year < years.redrawnIn(id)) continue;
       const ages = years.ages(id, year), pyramid = area.pyr[i];
-      if (!pyramid) { assert.equal(ages, null, `${id} ${month}`); continue; }
+      if (!pyramid) { if (!national.filled[id]?.includes(year)) assert.equal(ages, null, `${id} ${month}`); continue; }
       for (let band = 0; band < 21; band++) if (sum(ages.slice(band * 5, Math.min(band * 5 + 5, 101))) !== pyramid[band] + pyramid[21 + band]) assert.fail(`${id} ${month} band ${band}`);
       compared++;
     }
@@ -42,35 +42,49 @@ test('subdistricts add up to their province and provinces to the country in ever
   }
 });
 
-test('what the source lacks stays missing: two districts of Bangkok before December 2017, one subdistrict of Uttaradit before 2015', () => {
-  const late = codes.flatMap(code => areas.subsOfProvince(code)).filter(id => years.group(id, SPAN.first, 'tot') === null);
-  assert.equal(late.length, 13 + 1 + 5, 'new แขวง, a new ตำบล, and the five แขวง the new ones split from');
-  assert.deepEqual(late.filter(id => !id.startsWith('BKK')), ['UTT/S/530407']);
-  assert.deepEqual(national.holes.map(h => [h.before, h.parts, h.in]), [[2017, ['BKK/D/1047', 'BKK/D/1050'], ['TH', 'BKK']], [2015, ['UTT/S/530407'], ['TH', 'UTT', 'UTT/D/5304']]]);
+test('the register\'s own rows fill what production lacks: two districts of Bangkok to December 2017, one subdistrict of Uttaradit to 2014', () => {
+  const fill = read('data/register/fill.json'), late = codes.flatMap(code => areas.subsOfProvince(code)).filter(id => years.group(id, SPAN.first, 'tot') === null);
+  assert.equal(late.length, 13 + 5, 'new แขวง, and the five แขวง the new ones split from');
+  assert.ok(late.every(id => id.startsWith('BKK')), 'nothing outside Bangkok starts late any more');
   assert.deepEqual(national.redrawn, {'BKK/S/100905': 2017, 'BKK/S/101401': 2017, 'BKK/S/102601': 2017, 'BKK/S/103401': 2017, 'BKK/S/104401': 2017});
-  for (const at of ['BKK/D/1047', 'BKK/D/1050']) assert.deepEqual([years.group(at, 2016, 'tot'), readings.of(at, 'tot', 2016).state], [null, 'no_data']);
-  for (const h of national.holes) for (const [key, year] of [['first', h.before], ['base', SPAN.base]]) {
-    const own = GROUPS.map(() => 0);
-    for (const part of h.parts) years.groups(part, year).forEach((v, g) => { own[g] += v; });
-    assert.deepEqual(groupsFrom(h[key]), own, `${h.parts} ${year}`);
+  assert.deepEqual([Object.keys(national.created).length, [...new Set(Object.values(national.created))], years.createdIn('BKK/S/104702'), years.createdIn('KKN/S/400114')], [13, [2017], 2017, null]);
+  // every filled December is the register's own row, whole
+  for (const [at, area] of Object.entries({...fill.districts, ...fill.subdistricts})) for (const [month, row] of Object.entries(area.rows)) {
+    const year = Number(month.slice(0, 4)), ages = years.ages(at, year);
+    assert.equal(sum(ages), sum(row), `${at} ${month}`);
+    for (let a = 0; a < 101; a++) if (ages[a] !== row[a] + row[101 + a]) assert.fail(`${at} ${month} age ${a}`);
   }
-  // a district whose แขวง were redrawn keeps its people: its own line goes on
-  for (const at of ['BKK/D/1009', 'BKK/D/1014', 'BKK/D/1026', 'BKK/D/1034', 'BKK/D/1044']) near(years.group(at, 2017, 'tot') / years.group(at, 2016, 'tot'), 1, 0.03, at);
-  assert.deepEqual(years.seams('TH').map(s => [s.before, s.people]), [[2017, 191454]]);
-  assert.deepEqual([years.seams('KKN'), years.seams('UTT').map(s => s.before), years.seams('BKK/D/1001')], [[], [2015], []]);
+  assert.deepEqual([years.group('BKK/D/1047', 2016, 'tot'), years.group('BKK/D/1050', 2013, 'tot'), years.group('UTT/S/530407', 2013, 'tot')], [89508, 104061, 4422]);
+  // a filled December is named beside the figure where the filled rows are a thousandth of the area or more
+  assert.deepEqual([years.filledIn('TH'), years.filledIn('BKK'), years.filledIn('BKK/D/1047'), years.filledIn('BKK/D/1050'), years.filledIn('UTT'), years.filledIn('UTT/D/5304'), years.filledIn('UTT/S/530407'), years.filledIn('KKN')],
+    [[2013, 2014, 2015, 2016], [2013, 2014, 2015, 2016], [2013, 2014, 2015, 2016, 2017], [2013, 2014, 2015, 2016, 2017], [2013, 2014], [2013, 2014], [2013, 2014], []]);
+  assert.deepEqual([years.group('BKK/D/1050', 2019, 'tot') - sum(areas.subsOf('BKK/D/1050').map(id => years.group(id, 2019, 'tot'))), years.group('BKK/D/1047', 2017, 'tot') - sum(areas.subsOf('BKK/D/1047').map(id => years.group(id, 2017, 'tot')))], [1, 600],
+    'people the register still held under the old แขวง are in the district, not in any of its แขวง');
+  // the แขวง drawn in 2017 have no figure of their own before it; their districts go on
+  assert.deepEqual([years.group('BKK/S/104702', 2016, 'tot'), readings.of('BKK/S/104702', 'tot', 2016).state], [null, 'no_data']);
+  for (const at of ['BKK/D/1009', 'BKK/D/1014', 'BKK/D/1026', 'BKK/D/1034', 'BKK/D/1044', 'BKK/D/1047', 'BKK/D/1050', 'UTT/D/5304']) near(years.group(at, 2017, 'tot') / years.group(at, 2016, 'tot'), 1, 0.03, at);
+  // one gap is left: a part of a subdistrict production does not count before December 2023
+  assert.deepEqual(national.holes.map(h => [h.before, h.parts, h.label.th, h.in]), [[2023, [], 'ส่วนของตำบลสามกระทายที่อยู่ในเขตเทศบาลตำบลไร่ใหม่', ['TH', 'PKN', 'PKN/D/7702', 'PKN/S/770206']]]);
+  assert.deepEqual([sum(national.holes[0].first), sum(national.holes[0].base), sum(fill.gaps['PKN/S/770206'].rows['2023-12'])], [1466, 1431, 1466]);
+  assert.deepEqual([years.seams('TH'), years.seams('BKK'), years.seams('UTT'), years.seams('KKN')], [[], [], [], []], 'the country and Bangkok are whole, so their lines do not break');
+  for (const at of ['PKN', 'PKN/D/7702', 'PKN/S/770206']) assert.deepEqual(years.seams(at).map(s => [s.before, s.people]), [[2023, 1466]], at);
 });
 
 test('an early December is compared on the places both ends have', () => {
-  const bangkok = readings.of('BKK', 'tot', 2015), whole = years.group('BKK', SPAN.base, 'tot');
-  assert.equal(bangkok.before, 5317677);
-  assert.equal(bangkok.after, whole - years.group('BKK/D/1047', SPAN.base, 'tot') - years.group('BKK/D/1050', SPAN.base, 'tot'));
-  assert.equal(bangkok.share.toFixed(1), '-4.0');
-  assert.equal(readings.of('BKK', 'tot', 2017).after, whole, 'from December 2017 on the whole of Bangkok');
-  assert.equal(readings.of('TH', 'tot', 2015).share.toFixed(2), '0.62');
-  // without the hole the year to December 2017 is like its neighbours: there was no jump of the register
-  const steps = Object.fromEntries(yearlySteps(years, 'TH').map(s => [s.year, s.newborn + s.others]));
-  assert.equal(steps[2017], years.group('TH', 2017, 'tot') - 191454 - years.group('TH', 2016, 'tot'));
-  assert.ok(steps[2017] > steps[2018] && steps[2017] < steps[2015], JSON.stringify(steps));
+  const sub = readings.of('PKN/S/770206', 'tot', 2020), whole = years.group('PKN/S/770206', SPAN.base, 'tot');
+  assert.deepEqual([sub.before, sub.after, sub.share.toFixed(1)], [9726, whole - 1431, '0.3']);
+  assert.equal(readings.of('PKN/S/770206', 'tot', 2023).after, whole, 'from December 2023 on the whole subdistrict');
+  assert.equal(readings.of('TH', 'tot', 2015).after, years.group('TH', SPAN.base, 'tot') - 1431);
+  // Bangkok is whole in every December now: the change is the register's own
+  const bangkok = readings.of('BKK', 'tot', 2015);
+  assert.deepEqual([bangkok.before, bangkok.after, bangkok.share.toFixed(1)], [5512829, years.group('BKK', SPAN.base, 'tot'), '-4.2']);
+  // without the part that starts to be counted, the year to December 2023 is like its neighbours
+  const steps = Object.fromEntries(yearlySteps(years, 'PKN/S/770206').map(s => [s.year, s.total - years.group('PKN/S/770206', s.year - 1, 'tot')]));
+  assert.equal(steps[2023], years.group('PKN/S/770206', 2023, 'tot') - 1466 - years.group('PKN/S/770206', 2022, 'tot'));
+  assert.ok(Math.abs(steps[2023]) < 100, JSON.stringify(steps));
+  // the nationwide lists read the same like-for-like change
+  const place = readings.ofPlace('PKN/S/770206', 'tot', false, {then: [9726, 0, 0, 0], base: years.groups('PKN/S/770206', SPAN.base)});
+  assert.equal(place.change, sub.change);
   assert.deepEqual([readings.of('BKK/S/103401', 'tot', 2015).state, readings.of('BKK/S/103401', 'tot', 2017).state], ['no_data', 'measured']);
 });
 
@@ -78,7 +92,7 @@ test('a register that moved a tenth or more in one year is named with its year, 
   const moved = largestMove(years, 'PLG/D/9304', 2013, 2025);
   assert.deepEqual([moved.year, moved.rate.toFixed(1)], [2020, '24.8']);
   assert.equal(largestMove(years, 'PLG/D/9304', 2020, 2025), null);
-  for (const at of ['TH', 'BKK', 'UTT/D/5304', 'KKN', 'BKK/S/103401']) assert.equal(largestMove(years, at, 2013, 2025), null, at);
+  for (const at of ['TH', 'BKK', 'BKK/D/1047', 'UTT/D/5304', 'KKN', 'BKK/S/103401', 'PKN/S/770206']) assert.equal(largestMove(years, at, 2013, 2025), null, at);
 });
 
 test('projected Decembers are the published figures, and a generation is the same people read along the birth year', () => {
@@ -100,7 +114,7 @@ test('an area shows no figure it withholds, at any age or generation', () => {
   for (const at of [held, small]) assert.equal(years.ages(at, 2030), null, at);
   assert.deepEqual([readings.of(held, 'tot', 2030).state, readings.of(small, 'tot', 2030).state, readings.of(small, 'g60', 2030).state], ['withheld', 'modelled', 'small']);
   assert.ok(years.generations.every(id => !years.generationShown(held, id)));
-  assert.deepEqual([directionOf(readings.of(held, 'tot', 2030)), directionOf(readings.of('BKK/D/1047', 'tot', 2015))], ['hidden', 'none']);
+  assert.deepEqual([directionOf(readings.of(held, 'tot', 2030)), directionOf(readings.of('BKK/S/104702', 'tot', 2015)), directionOf(readings.of('BKK/D/1047', 'tot', 2015))], ['hidden', 'none', 'down']);
 });
 
 test('a change ahead is called only when today lies outside its range', () => {

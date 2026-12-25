@@ -6,10 +6,15 @@
  * Projected Decembers 2026–2030 are the published figures js/projection-model.js reproduces. A subdistrict without a
  * projection has none here either (null), and a December the source does not have is null, never 0.
  *
- * Two things keep an early December from being compared with today as it is (years.json `holes`, `redrawn`):
- *   a hole      the source has no figures for some parts of an area before a December (two districts of Bangkok before Dec 2017):
+ * Where production has no row and the register's own files do (data/register/fill.json), the measured figures hold the
+ * register's: a subdistrict's early Decembers are in its `h`, and a district keeps the people its subdistricts do not hold in
+ * `x` (เขตบางนา and เขตบางบอน were one แขวง each until 2017). years.json `filled` names the Decembers that hold such rows.
+ *
+ * Three things keep an early December from being compared with today as it is (years.json `holes`, `redrawn`, `created`):
+ *   a hole      the source has no figures for a part of an area before a December (a part of ตำบลสามกระทาย before Dec 2023):
  *               the area is compared on the parts it has at both ends (`baseGroups`, `baseAges`, `baseGenerations`)
  *   redrawn     a subdistrict that a neighbour split from: before that December its count is on another outline, so it has none
+ *   created     a subdistrict the register counts on its own from a December: before it there is no figure of its own
  *
  * A generation is a set of birth years (scheme lds-report-r2, data/projection/TH.json `generations`): the birth year is
  * the December's year minus the age, so a figure can be one birth year off. Ages count to 100 (100 = 100 and over).
@@ -57,11 +62,11 @@ const generationsFrom = (ages, year, list) => list.map(born => { const span = ag
  */
 export function createYears(index, national) {
   const files = new Map(), cache = new Map();
-  const generations = Object.keys(index.generations.born), born = Object.values(index.generations.born), {holes, redrawn} = national;
+  const generations = Object.keys(index.generations.born), born = Object.values(index.generations.born), {holes, redrawn, created = {}, filled = {}} = national;
   /** A null is never kept: an area asked for before its province's file is in has its figures once the file arrives. */
   const memo = (key, make) => { if (cache.has(key)) return cache.get(key); const value = make(); if (value !== null) cache.set(key, value); return value; };
 
-  function addProvince(code, file) { if (!files.has(code)) files.set(code, {file, subs: Object.keys(file.areas).filter(id => kindOf(id) === 'subdistrict')}); }
+  function addProvince(code, file) { if (!files.has(code)) files.set(code, {file, subs: Object.keys(file.areas).filter(id => kindOf(id) === 'subdistrict'), rest: Object.keys(file.areas).filter(id => file.areas[id].x)}); }
   const has = at => at === 'TH' || files.has(provinceOf(at));
   const fileOf = at => files.get(provinceOf(at))?.file || null;
   const membersOf = at => { const {subs} = files.get(provinceOf(at)); return kindOf(at) === 'province' ? subs : subs.filter(id => districtOf(id) === at); };
@@ -89,6 +94,8 @@ export function createYears(index, national) {
     const out = new Float64Array(AGES);
     let n = 0;
     for (const id of membersOf(at)) { const own = history(id)[year - SPAN.first]; if (!own) continue; n++; for (let a = 0; a < AGES; a++) out[a] += own[a]; }
+    // people of a district's register row that its subdistricts do not hold (field `x`)
+    for (const id of files.get(provinceOf(at)).rest) { const own = kindOf(at) === 'province' || id === at ? fileOf(at).areas[id].x[year] : null; if (!own) continue; n++; for (let a = 0; a < AGES; a++) out[a] += own[a]; }
     return n ? out : null;
   });
   /** The holes of an area in a December: parts of it the source does not have there. */
@@ -112,6 +119,8 @@ export function createYears(index, national) {
     return own ? groupsFrom(own) : null;
   });
   const group = (at, year, id) => groups(at, year)?.[GROUPS.indexOf(id)] ?? null;
+  /** People by group in the parts an area lacks in December of `year` and holds at the base (zeros where it lacks none). */
+  const lacking = (at, year) => holesOf(at, year).reduce((sum, h) => groupsFrom(h.base).map((v, g) => sum[g] + v), GROUPS.map(() => 0));
   /** The groups of the last measured December, on the places the December of `year` has. */
   const baseGroups = (at, year) => { const base = groups(at, SPAN.base), list = holesOf(at, year); return base && list.length ? base.map((v, g) => v - list.reduce((n, h) => n + groupsFrom(h.base)[g], 0)) : base; };
 
@@ -127,6 +136,10 @@ export function createYears(index, national) {
   /** Decembers a line must not cross: from then on the figures hold places they did not before (a tenth of a percent or more of the area). */
   const seams = at => holes.filter(h => h.in.includes(at) && sumAges(h.first, [0, AGES - 1]) >= (group(at, h.before, 'tot') ?? Infinity) / 1000).map(h => ({...h, people: sumAges(h.first, [0, AGES - 1])}));
   const redrawnIn = at => redrawn[at] ?? null;
+  /** The first December the register counts a subdistrict on its own, or null. */
+  const createdIn = at => created[at] ?? null;
+  /** The measured Decembers of an area that hold rows taken from the register's own files, where production has none. */
+  const filledIn = at => filled[at] ?? [];
   /** The level or class an area is tested in: country · province · district · s1 … s5 · sp · un. */
   const testedAs = at => (kindOf(at) === 'subdistrict' ? index.classes[fileOf(at)?.areas[at]?.k]?.id ?? 'un' : kindOf(at));
   const generationShown = (at, id) => Boolean(index.generations.shown[testedAs(at)]?.[id]) && (kindOf(at) !== 'subdistrict' || fileOf(at)?.areas[at]?.v?.length === GROUPS.length);
@@ -137,7 +150,7 @@ export function createYears(index, national) {
   }
   const generationTest = (at, id) => index.generations.tested[testedAs(at) === 'country' ? 'province' : testedAs(at)]?.[id] ?? null;
 
-  return {index, addProvince, has, fileOf, membersOf, ages, holesOf, seams, redrawnIn, baseAges, baseGroups, baseGenerations, groups, group, byGeneration, generations, born: index.generations.born, testedAs, generationShown, generationRange, generationTest};
+  return {index, addProvince, has, fileOf, membersOf, ages, holesOf, lacking, seams, redrawnIn, createdIn, filledIn, register: national.register ?? null, baseAges, baseGroups, baseGenerations, groups, group, byGeneration, generations, born: index.generations.born, testedAs, generationShown, generationRange, generationTest};
 }
 
 /**
