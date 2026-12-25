@@ -2,15 +2,15 @@
 
 Release candidate 0.6.0. Publication follows the owner's approval of the merge to `main`, after Administrative Area 0.14.0. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
 
-## Today's count and wider ranges candidate (0.6.0 · cache tag 20261225-r8 · 2026-12-25)
+## Today's count and wider ranges candidate (0.6.0 · cache tag 20261225-r9 · 2026-12-25)
 
 - Routes: districts of Chon Buri `?at=CBI` · Bang Lamung `?at=CBI/D/2004` · Si Racha, the last five years `?at=CBI/D/2007&t=2020` · ตำบลบางละมุง `?at=CBI/S/200401&t=2018` · ตำบลสามกระทาย, filled `?at=PKN/S/770206&t=2020` · Bang Kaeo, two changes `?at=PLG/D/9309&t=2019` · Tha Muang, compared alike `?at=KRI/D/7106&t=2020` · ตำบลท่ามะขาม, its generations `?at=KRI/S/710104&t=2020&open=generations` · how accurate, from a district `?at=CBI/D/2004&open=history` · English `&lang=en` on any of them.
 - Measured figures: all 1,001 province-Decembers (2013–2025) equal the register's files by single age and sex (`scripts/check-register.py`), and 96,474 subdistrict-Decembers equal its lines placed on today's subdistricts (`scripts/build-record.py`). Before this release ten province-Decembers and the places named in `DATA_METHOD.md` differed.
 - Projection: the country, province and district figures are those of Administrative Area at the pinned commit; `scripts/build-projection.py` works all of them out again from the answers and stops on a difference, and the browser's method gives the same 20,120 figures.
 - Ranges: 482,393 records of fifteen starts since December 2010. Leaving one start out, the range held 79.7–80.6 % by age group; the lowest cell held 79.2 %. The five recent starts miss by the same amounts on production's Decembers and on the register's lines.
 - Builds: the subdistrict files (78), both register files, the record and the 82 projection files rebuilt byte for byte; the latest snapshot and the area names too.
-- Tests: `npm test` 171 passed. The source check passed. The hub's new-demo checker passed ten of eleven checks with 249 of 250 published files; the one left compares the shared code with the hub's starter, which still names shell 0.7.8 while this page and its siblings have 0.8.0, byte for byte the same.
-- Layout (Claude, Chromium): 29 states in both languages at 360, 393, 820, 1024, 1280, 1366 × 640, 1440, 1600 × 803 and 1920 px, dark at 360 and 1280, every fold open, 522 views. No side scroll, clipped or overlapping text, text under 12 px, control under 44 px, name tag under the legend, untranslated text or page error.
+- Tests: `npm test` 171 passed. The source check passed. The hub's new-demo checker passed ten of eleven checks with 249 of 250 published files; the one left compares the shared code with the hub's starter, which still names shell 0.7.8 while this page and its siblings have 0.8.1, byte for byte the same.
+- Layout (Claude, Chromium): 29 states in both languages at 360, 393, 820, 1024, 1280, 1366 × 640, 1440, 1600 × 803 and 1920 px, dark at 360 and 1280, every fold open, 522 views. No side scroll, clipped or overlapping text, text under 12 px, control under 44 px, name tag under the legend, untranslated text or page error. The family's shell 0.8.1 (one more entry in the dataset picker) came in after this audit; the tests were run again.
 - Preview in the owner's Chrome with the real base map, dark theme, 1563 px wide: Chon Buri, Si Racha in the past, Tha Muang in English; the figures and notes are those of the files, nothing untranslated, no page error.
 - Not tested: screen readers, real phones, Safari and Firefox, and the page at its public address.
 
