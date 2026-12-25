@@ -372,6 +372,7 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
 .by-switch button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); background: var(--surface-raised); }
 .map-legend { width: 378px; max-width: calc(100% - 24px); }
 .has-tray-year .year-control { display: none; }
+.map-legend.is-tight :is(.year-control, .legend-state) { display: none; }
 #legend-areas { gap: 6px 8px; }
 #legend-areas .legend-title, #legend-areas .legend-steps, #legend-areas .year-control { flex: 1 1 100%; }
 .legend-title { line-height: 1.45; }
@@ -401,7 +402,7 @@ button.bar-row:focus-visible { outline: 3px solid var(--interaction-focus-ring);
 .insight-heading .tabs { flex: 0 1 auto; }
 .insight-heading .tabs button { min-height: 44px; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 .insight-heading .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.insights:not(.is-collapsed):is([data-tab="generations"], [data-tab="method"]) { height: 520px; max-height: 68%; }
+.insights:not(.is-collapsed):is([data-tab="generations"], [data-tab="method"]) { height: 520px; max-height: min(68%, calc(100% - 254px)); }
 #tray-year { flex: 1 1 220px; min-width: 0; max-width: 520px; margin-inline-end: auto; }
 .insight-heading #tray-year .play { width: 44px; padding: 0; }
 .chart:focus { outline: none; }

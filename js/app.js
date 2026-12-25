@@ -301,7 +301,7 @@ function renderLegend(c) {
     : L(`41 ระดับสีรอบศูนย์ ส้ม = ลด เขียว = เพิ่ม ปลายทั้งสองข้าง ${share1(-(model.limit || 0))} และ ${share1(model.limit || 0)}`, `41 colours around zero: orange is a loss, green a gain; the ends stand for ${share1(-(model.limit || 0))} and ${share1(model.limit || 0)}`);
   const key = (cls, text) => `<span class="legend-step legend-state"><i class="${cls}" aria-hidden="true"></i>${esc(text)}</span>`;
   $('legend-body').innerHTML = `${c.mapAreas.length ? rampLegendHTML(model, say) || `<span class="hint">${L('ยังไม่มีค่าให้แสดง', 'Nothing to show yet')}</span>` : `<span class="hint">${L('กำลังโหลดพื้นที่ย่อย…', 'Loading the areas inside…')}</span>`}${marks.hidden ? key('legend-soft', L('ยังคาดได้ไม่แม่นพอ', 'not accurate enough to show')) : ''}${marks.none ? key('legend-nodata', L('ไม่มีข้อมูลปีนี้', 'no figures for this year')) : ''}`;
-  requestAnimationFrame(() => spaceTicks($('map-legend')));
+  requestAnimationFrame(() => { seatLegend(); spaceTicks($('map-legend')); });
 }
 /** A tick whose label would touch its neighbour on this ramp's actual width steps aside; the last one always stays. */
 function spaceTicks(root) {
@@ -433,6 +433,7 @@ function trackAttribution(map) {
     panel.classList.toggle('is-attrib-compact', folded);
     const legend = $('map-legend');
     panel.classList.toggle('is-legend-lifted', !mobilePortrait() && !folded && box.width > 0 && Boolean(legend.offsetWidth) && legend.getBoundingClientRect().right > box.left - 4);
+    seatLegend();
     state.labels?.layout();
     spaceTicks(legend);
   };
@@ -543,7 +544,15 @@ function openTray(open, {tab = state.tab, focus = false} = {}) {
 /** The tray's live height lifts the legend, the dock, the table and the map's own controls above it (the family's rule). */
 function syncTray() {
   document.documentElement.style.setProperty('--bottom-panel-height', `${Math.round($('insights').getBoundingClientRect().height)}px`);
+  seatLegend();
   state.labels?.layout();
+}
+/** Over a tall tray the map is short: the legend lets go of its slider and its key before it reaches the toolbar. */
+function seatLegend() {
+  const legend = $('map-legend');
+  legend.classList.remove('is-tight');
+  if (mobilePortrait() || !legend.offsetHeight) return;
+  legend.classList.toggle('is-tight', legend.getBoundingClientRect().top < document.querySelector('.map-toolbar').getBoundingClientRect().bottom + 8);
 }
 function renderTable(c) {
   $('results').hidden = !state.tableOpen;
