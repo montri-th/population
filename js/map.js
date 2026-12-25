@@ -1,5 +1,4 @@
 import {COUNT, DELTA} from './scales.js';
-import {isMeasured} from './shell/trend.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const WIDTH = 600, HEIGHT = 500, MARGIN = 18;
@@ -7,7 +6,7 @@ const DEG = Math.PI / 180;
 export const STATE_CLASSES = ['measured_zero', 'no_data', 'suppressed', 'not_yet', 'out_of_scope', 'definition_break'];
 
 export function mapScale(cells, change) {
-  const values = cells.filter(cell => isMeasured(cell.state)).map(cell => Math.abs(cell.value));
+  const values = cells.filter(cell => Number.isFinite(cell.value)).map(cell => Math.abs(cell.value)); // every missing state carries null
   const max = Math.max(0, ...values);
   const lut = change ? DELTA : COUNT;
   const indexOf = value => {

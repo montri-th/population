@@ -2,14 +2,30 @@
   "schemaVersion": "1.0.0",
   "documentType": "product-brief",
   "productId": "citymeter-population",
-  "productVersion": "0.2.4",
-  "releaseTag": "20261225-r1",
+  "productVersion": "0.3.0",
+  "releaseTag": "20261225-r2",
   "repository": "https://github.com/montri-th/population",
   "liveUrl": "https://montri-th.github.io/population/",
-  "group": {"value": "Living"},
-  "delivery": {"cacheTag": "?v=20261225-r1", "status": "public release candidate", "routes": {"th": "./", "en": "./en/"}},
+  "group": {
+    "value": "Living"
+  },
+  "delivery": {
+    "cacheTag": "?v=20261225-r2",
+    "status": "public release candidate",
+    "routes": {
+      "th": "./",
+      "en": "./en/"
+    }
+  },
   "question": {
-    "th": "คนในทะเบียนเปลี่ยนไปอย่างไรรายเดือนในประเทศ จังหวัด และอำเภอ แยกตามช่วงวัย",
-    "en": "How did the registered population change month by month for the country, provinces and districts, by age?"
+    "th": "คนในทะเบียนเปลี่ยนไปอย่างไรรายเดือนในประเทศ จังหวัด อำเภอ และตำบล แยกตามช่วงวัย และจะเป็นเท่าไรในปี 2573",
+    "en": "How did the registered population change month by month for the country, provinces, districts and subdistricts, by age, and what is it likely to be by 2030?"
+  },
+  "projection": {
+    "state": "modelled",
+    "to": "2030-12",
+    "assumption_set_id": "population-m9h-sub-w5-districtbirths-phi0.9-k1.0-base2025-12-band80",
+    "gate": "G-T5-S (applied)",
+    "notShown": 353
   }
 }
