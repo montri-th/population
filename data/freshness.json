@@ -1,0 +1,9 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "population",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง ผ่าน CityMETER", "en": "Registered population by month · Department of Provincial Administration, through CityMETER", "cycle": "monthly", "newest": "2026-11", "readOn": "2026-12-13", "lateAfterDays": 75, "lane": "A", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/latest.json#period", "readOn": "data/latest.json#retrievedAt.population.*|max", "cycle": "DATA_METHOD.md: “monthly counts”"}, "files": ["data/places.json", "data/areas.json", "data/subdistricts/*"]},
+  {"id": "december-register", "th": "ทะเบียนราษฎรแยกรายอายุ เดือนธันวาคมของทุกปี · กรมการปกครอง", "en": "Register by single age, December of each year · Department of Provincial Administration", "cycle": "yearly", "newest": "2025-12", "readOn": "2026-12-25", "lateAfterDays": 550, "lane": "A", "uses": ["history", "generations"], "from": {"newest": "data/projection/years.json#measured[-1]", "readOn": "data/register/history.json#source.retrieved", "cycle": "DATA_METHOD.md: “an age-sex pyramid for each December”"}, "files": ["data/projection/*"]}
+ ]
+}

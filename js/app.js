@@ -40,6 +40,10 @@ import {budgetPixelRatio, guardElevationFreeze, guardRetainedTiles, mapBudget, w
 import {buildBreadcrumb, renderBreadcrumb} from './shell/breadcrumb.js';
 import {createCodec, createNavigator} from './shell/url.js';
 import {pageTitle} from './shell/title.js';
+import {createMarket} from './shell/market.js';
+import {pageFreshness} from './shell/fresh-line.js';
+
+const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
 const LANG_ID = EN ? 'en' : 'th';
@@ -158,9 +162,17 @@ function write(root, html) {
   root.innerHTML = html;
   if (key) root.querySelector(key)?.focus({preventScroll: true});
 }
+// Reading the market (shared shell, js/shell/market.js): the area on screen, or the whole country without one.
+const market = createMarket({fetchJSON: json, dataset: 'population'});
+/** The page draws the way to 2573 itself. */
+function marketView() {
+  return {code: state.at, skip: ['change']};
+}
+
 function update({fit = false, fromHistory = false, top = false} = {}) {
   const c = ctx(), view = $('panel-view'), y = view.closest('#panel').scrollTop;
   write(view, c.reading.state === 'loading' ? `<header class="li-head place-head"><p class="eyebrow">${esc(levelWord(c.at))}</p><h2>${c.areas.html(c.at, {word: true})}</h2></header><p class="hint">${L('กำลังโหลดข้อมูลพื้นที่…', 'Loading the area…')}</p>` : renderPanel(c));
+  market.mount(view, marketView(), {before: '.provenance'});
   $('panel').scrollTop = top ? 0 : y;
   $('panel').dataset.mode = c.at === 'TH' ? 'overview' : 'area';
   fillFolds(c);
