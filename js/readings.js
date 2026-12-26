@@ -35,10 +35,9 @@ export function createReadings({years, index, published}) {
     if (isModelled(year)) {
       const value = years.group(at, year, group), own = kindOf(at) === 'subdistrict' ? years.fileOf(at)?.areas[at] : null;
       const reading = {at, group, year, kind: 'ahead', before: base, after: value};
-      if (value === null) return {...reading, state: own && !own.v ? 'withheld' : own ? 'small' : 'no_data'};
+      if (value === null) return {...reading, state: (own && !own.v) || index.districtMoves.districts[at] ? 'withheld' : own ? 'small' : 'no_data'};
       const range = rangeOf(at, group, year);
-      return {...reading, state: 'modelled', change: value - base, share: base > 0 ? (value / base - 1) * 100 : null, range, clear: range ? !(range[0] <= base && base <= range[1]) : null,
-        jumped: Boolean(index.districtMoves.districts[at])};
+      return {...reading, state: 'modelled', change: value - base, share: base > 0 ? (value / base - 1) * 100 : null, range, clear: range ? !(range[0] <= base && base <= range[1]) : null};
     }
     const then = years.group(at, year, group);
     if (then === null || base === null) return {at, group, year, kind: 'behind', state: 'no_data', before: then, after: base};
@@ -49,10 +48,10 @@ export function createReadings({years, index, published}) {
   function ofPlace(at, group, ahead, {then, base, last, range, klass}) {
     const g = GROUPS.indexOf(group), now = ahead ? base[g] : base[g] - years.lacking(at, SPAN.base - 5)[g];
     if (!ahead) return then ? {at, group, kind: 'behind', state: 'measured', before: then[g], after: now, change: now - then[g], share: then[g] > 0 ? (now / then[g] - 1) * 100 : null, clear: now !== then[g]} : null;
-    const value = last?.[g] ?? null;
+    const value = index.districtMoves.districts[at] ? null : last?.[g] ?? null;
     if (value === null) return null;
     const span = range ? range[g] : bandOf(value, index.bands[group][klass].at(-1));
-    return {at, group, kind: 'ahead', state: 'modelled', before: now, after: value, change: value - now, share: now > 0 ? (value / now - 1) * 100 : null, range: span, clear: !(span[0] <= now && now <= span[1]), jumped: Boolean(index.districtMoves.districts[at])};
+    return {at, group, kind: 'ahead', state: 'modelled', before: now, after: value, change: value - now, share: now > 0 ? (value / now - 1) * 100 : null, range: span, clear: !(span[0] <= now && now <= span[1])};
   }
   return {of, rangeOf, ofPlace};
 }

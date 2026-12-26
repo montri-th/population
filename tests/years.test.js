@@ -133,6 +133,10 @@ test('an area shows no figure it withholds, at any age or generation', () => {
   for (const at of [held, small]) assert.equal(years.ages(at, 2030), null, at);
   assert.deepEqual([readings.of(held, 'tot', 2030).state, readings.of(small, 'tot', 2030).state, readings.of(small, 'g60', 2030).state], ['withheld', 'modelled', 'small']);
   assert.ok(years.generations.every(id => !years.generationShown(held, id)));
+  // a district whose register jumped: no year ahead at any age or generation, the measured years stay
+  const district = 'RYG/D/2108';
+  assert.deepEqual([years.ages(district, 2030), years.groups(district, 2027), readings.of(district, 'tot', 2030).state, directionOf(readings.of(district, 'g60', 2028))], [null, null, 'withheld', 'hidden']);
+  assert.ok(years.generations.every(id => !years.generationShown(district, id)) && years.groups(district, 2025)[0] > 60000);
   assert.deepEqual([directionOf(readings.of(held, 'tot', 2030)), directionOf(readings.of('BKK/S/104702', 'tot', 2015)), directionOf(readings.of('BKK/D/1047', 'tot', 2015))], ['hidden', 'none', 'down']);
 });
 

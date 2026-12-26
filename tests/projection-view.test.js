@@ -79,11 +79,21 @@ test('sizes read as people, and Bangkok keeps its own words for districts and su
   assert.equal(peers('BKK/S/104702'), 'แขวงและตำบลขนาด 20,000 คนขึ้นไป');
   assert.deepEqual([peers('KKN'), peers('KKN/D/4001'), peers('TH')], ['ทุกจังหวัด', 'ทุกอำเภอและเขต', 'ทุกจังหวัด']);
   assert.match(sureText(outlook('BKK/S/104702'), 'en'), /^Tried 11 times since 2010, five years ahead: subdistricts of 20,000 people or more were usually off by about [\d.]+%, and 9 times in 10 by [\d.]+% or less\.$/);
-  const held = Object.keys(province('BKK').file.areas).find(id => outlook(id)?.status === 'withheld');
+  const held = Object.keys(province('BKK').file.areas).find(id => id.includes('/S/') && outlook(id)?.status === 'withheld');
   assert.match(withheldText(outlook(held), index, 'th'), /^ยังไม่แสดงตัวเลขอนาคตของแขวงนี้ เพราะ/);
-  const moved = {...outlook('KKN/D/4001'), moved: index.districtMoves.districts['BKK/D/1001'], thai: thaiLevels('BKK/D/1001')};
-  assert.match(cautions(moved, index, 'th')[0].text, /^ทะเบียนที่นี่เคยเปลี่ยนถึง 3\.3% ในปีเดียว เขตและอำเภอแบบนี้ปกติพลาดราว/);
   assert.ok(!/ประมาณการ/.test(outlookTable(outlook(held), {lang: 'th'})), 'the table of a withheld area speaks of actual figures only');
+});
+
+test('a district whose register moved 3 % or more in a base year has no projection, and the page says why', () => {
+  const held = Object.keys(index.districtMoves.districts);
+  assert.equal(held.length, 9);
+  for (const at of ['BKK/D/1001', 'BKK/D/1002', 'BKK/D/1013']) assert.deepEqual([outlook(at).status, outlook(at).value], ['withheld', undefined], at);
+  const o = outlook('BKK/D/1001');
+  assert.match(withheldText(o, index, 'th'), /^ยังไม่แสดงตัวเลขอนาคตของเขตนี้ เพราะทะเบียนเคยเปลี่ยนถึง 3\.3% ในปีเดียว เขตและอำเภอแบบนี้ปกติทายพลาดราว 5\.1% ขณะที่ที่อื่นพลาดราว 0\.6%$/);
+  assert.match(withheldText(o, index, 'en'), /^No projection for this district yet: its register moved 3\.3% in one year\. Districts like this are usually off by about 5\.1%, others by about 0\.6%\.$/);
+  assert.ok(o.history.every(Number.isFinite), 'the measured years stay');
+  assert.equal(outlook('KKN/D/4001').status, 'projected');
+  assert.deepEqual(cautions(outlook('KKN/D/4001'), index, 'th').filter(c => c.id === 'moved'), []);
 });
 
 test('the chart draws a border where measuring stops, the projection dashed on its own ground over the tested band, and nothing after 2030', () => {

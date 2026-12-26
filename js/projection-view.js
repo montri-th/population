@@ -93,7 +93,7 @@ export const bandOf = (value, q) => [value / (1 + q), value / (1 - q)];
 /**
  * What the page knows about one area and group:
  *   {status: 'projected', history, months, seams, years, value, low, high, tested, klass, special, moved}
- *   {status: 'withheld' | 'totalOnly', …} when the class misses the test, or the place is too small for age groups
+ *   {status: 'withheld' | 'totalOnly', …} when the class misses the test (a subdistrict or a district whose register jumped), or the place is too small for age groups
  * index: data/projection/TH.json · doc: the published file · file: data/projection/<PROVINCE>.json · store: js/years.js, which
  * holds every measured December and where a line must break
  */
@@ -101,10 +101,11 @@ export function outlookOf({index, doc, file, store}, at, group) {
   const kind = kindOf(at), past = YEARS.filter(y => !isModelled(y)), thai = thaiLevels(at);
   const common = {kind, thai, group, since: Number(index.range.since.slice(0, 4)), years: index.time.projection, months: past.map(y => `${y}-12`), history: past.map(y => store.group(at, y, group)), seams: store.seams(at)};
   if (kind !== 'subdistrict') {
+    const tested = index.tested[kind === 'country' ? 'province' : kind][group], change = index.districtMoves.districts[at] ?? null;
+    if (change !== null) return {status: 'withheld', ...common, tested, change};
     const s = doc?.areas?.[at]?.[group];
     if (!s || doc.schema !== PUBLISHED_SCHEMA || doc.state !== 'modelled' || s.projection.length !== common.years.length) return null;
-    return {status: 'projected', ...common, value: s.projection.map(r => r[0]), low: s.projection.map(r => r[1]), high: s.projection.map(r => r[2]),
-      tested: index.tested[kind === 'country' ? 'province' : kind][group], moved: index.districtMoves.districts[at] ?? null};
+    return {status: 'projected', ...common, value: s.projection.map(r => r[0]), low: s.projection.map(r => r[1]), high: s.projection.map(r => r[2]), tested};
   }
   const own = file?.areas?.[at];
   if (!own) return null;
@@ -191,11 +192,6 @@ function readAt(o, month) {
 /** Cautions of an area: [{id, text}], most important first. */
 export function cautions(o, index, lang) {
   const out = [];
-  if (o.moved) {
-    const m = index.districtMoves;
-    out.push({id: 'moved', text: pick(lang, `ทะเบียนที่นี่เคยเปลี่ยนถึง ${missText(o.moved, lang)} ในปีเดียว ${o.thai.districts}แบบนี้ปกติพลาดราว ${missText(m.moved.mdape, lang)} (${o.thai.districts}อื่น ${missText(m.others.mdape, lang)}) ตัวเลขจริงจึงอาจหลุดช่วงที่บอกไว้`,
-      `The register here once moved ${missText(o.moved, lang)} in one year. Districts like this are usually off by about ${missText(m.moved.mdape, lang)} (others ${missText(m.others.mdape, lang)}), so the actual figure may fall outside the range.`)});
-  }
   if (o.special) {
     out.push({id: 'special', text: pick(lang, `ที่นี่มีชายวัย 19–23 ปีมากผิดปกติ${o.special === 'cycle' ? ' และลดลงทุก เม.ย. กับ ต.ค.' : ''} ถ้าคนกลุ่มนี้มาหรือไปมากกว่าเดิม ตัวเลขจะพลาดได้มาก`,
       `The register here holds unusually many men aged 19–23${o.special === 'cycle' ? ', fewer every April and October' : ''}. If that group changes size, the figure can miss by a lot.`)});
@@ -205,6 +201,11 @@ export function cautions(o, index, lang) {
 }
 /** Why an area has no projection: its register jumped, and the class it belongs to misses the test. */
 export function withheldText(o, index, lang) {
+  if (o.kind === 'district') {
+    const m = index.districtMoves;
+    return pick(lang, `ยังไม่แสดงตัวเลขอนาคตของ${o.thai.district}นี้ เพราะทะเบียนเคยเปลี่ยนถึง ${missText(o.change, lang)} ในปีเดียว ${o.thai.districts}แบบนี้ปกติทายพลาดราว ${missText(m.moved.mdape, lang)} ขณะที่ที่อื่นพลาดราว ${missText(m.others.mdape, lang)}`,
+      `No projection for this district yet: its register moved ${missText(o.change, lang)} in one year. Districts like this are usually off by about ${missText(m.moved.mdape, lang)}, others by about ${missText(m.others.mdape, lang)}.`);
+  }
   const t = index.tested.un.tot, limit = missText(index.method.notProjected.yearlyChange, lang), own = o.change >= index.method.notProjected.yearlyChange;
   return pick(lang, `ยังไม่แสดงตัวเลขอนาคตของ${o.thai.subdistrict}นี้ เพราะ${own ? `ทะเบียนเคยเปลี่ยนถึง ${missText(o.change, lang)} ในปีเดียว` : `ทะเบียนของทั้ง${o.thai.district}เคยเปลี่ยนเกิน ${limit} ในปีเดียว`} ${o.thai.subdistricts}แบบนี้ปกติทายพลาดราว ${missText(t.mdape, lang)} เกินเกณฑ์ 3% ที่หน้านี้ตั้งไว้`,
     `No projection for this subdistrict yet: ${own ? `its register moved ${missText(o.change, lang)} in one year` : `its district's register moved more than ${limit} in one year`}. Subdistricts like this are usually off by about ${missText(t.mdape, lang)}, over this page's limit of 3%.`);
@@ -296,7 +297,7 @@ export function moversHtml({up, down}, lang, ahead = true) {
   const max = Math.max(1, ...[...up, ...down].map(r => Math.abs(r.change)));
   const color = v => DELTA[20 + Math.sign(v) * Math.max(1, Math.round(Math.abs(v) / max * 20))];
   const figure = v => numberText(ahead ? round3(v) : Math.round(v), lang);
-  const item = r => `<li><button type="button" class="mover" data-action="open" data-id="${esc(r.id)}"><span class="mover-name">${r.name}${r.moved ? ' †' : ''}${r.unsure ? ` <small>${pick(lang, 'ยังไม่ชัด', 'unclear')}</small>` : ''}</span>`
+  const item = r => `<li><button type="button" class="mover" data-action="open" data-id="${esc(r.id)}"><span class="mover-name">${r.name}${r.unsure ? ` <small>${pick(lang, 'ยังไม่ชัด', 'unclear')}</small>` : ''}</span>`
     + `<span class="mover-track" aria-hidden="true"><span class="mover-bar" style="inline-size:${(Math.abs(r.change) / max * 100).toFixed(1)}%;background-color:${color(r.change)}"></span></span>`
     + `<span class="mover-value">${r.change > 0 ? '+' : '−'}${esc(figure(Math.abs(r.change)))}</span><span class="mover-share">${esc(percentText(r.change / r.base * 100, lang))}</span></button></li>`;
   const block = (title, list, none) => `<div><h3>${title}</h3>${list.length ? `<ol class="movers">${list.map(item).join('')}</ol>` : `<p class="chart-status">${none}</p>`}</div>`;
