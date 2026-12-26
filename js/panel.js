@@ -151,10 +151,11 @@ function findingCard(c) {
   const card = ({eyebrow, tag = '', number = '', headline, copy = [], extra = ''}) => `<section class="aha" aria-label="${esc(eyebrow)}"><p class="eyebrow">${esc(eyebrow)}${tag}</p>`
     + `${number ? `<p class="aha-number data-number">${esc(number)}</p>` : ''}<p class="aha-headline">${EN ? headline.charAt(0).toUpperCase() + headline.slice(1) : headline}</p>${copy.filter(Boolean).map(t => `<p class="aha-copy">${t}</p>`).join('')}${extra}${actions}</section>`;
   if (r.state === 'withheld' || r.state === 'small') {
+    const upper = parentOf(at), wider = c.index.districtMoves.districts[upper] ? parentOf(upper) : upper; // a district without a projection of its own is no answer
     const text = r.state === 'withheld' ? withheldText(c.outlook, c.index, LANG_ID)
       : L(`${c.outlook.thai.subdistrict}นี้มีคนไม่ถึง 1,000 คน แยกช่วงอายุแล้วตัวเลขแกว่งเกินไป จึงไม่แสดง`, 'Fewer than 1,000 people live on this register: by age the figures swing too much to show.');
     return card({eyebrow: `${GROUP_WORDS[group].tile} · ${december(SPAN.base)} · ${L('ตัวเลขจริง', 'actual')}`, number: num(r.before), headline: L('คนในทะเบียน', 'registered people'), copy: [esc(text)],
-      extra: `<p class="aha-links"><button type="button" class="btn" data-action="open" data-id="${esc(parentOf(at))}">${L(`ดูทั้ง${c.outlook.thai.district}แทน`, 'See the whole district instead')}</button></p>`});
+      extra: `<p class="aha-links"><button type="button" class="btn" data-action="open" data-id="${esc(wider)}">${wider === parentOf(at) && c.outlook.kind === 'subdistrict' ? L(`ดูทั้ง${c.outlook.thai.district}แทน`, 'See the whole district instead') : wider === 'BKK' ? L('ดูทั้งกรุงเทพฯ แทน', 'See all of Bangkok instead') : L('ดูทั้งจังหวัดแทน', 'See the whole province instead')}</button></p>`});
   }
   if (r.state === 'no_data') return card({eyebrow: spanText(year), headline: L(`ไม่มีข้อมูล ${december(year)}`, `No figures for ${december(year)}`), copy: [esc(startsText(c))]});
   if (r.kind === 'count') {
@@ -173,8 +174,7 @@ function findingCard(c) {
     const headline = r.clear === false ? L(`${who}จะมีราว ${withPeople(amount(r.after, true))} ใกล้เคียงวันนี้ ยังไม่ชัดว่าเพิ่มหรือลด`, `${who}: about ${amount(r.after, true)}, too close to today to say whether they will rise or fall`)
       : L(`${who}จะ${r.change < 0 ? 'เหลือ' : 'เพิ่มเป็น'}ราว ${withPeople(amount(r.after, true))} จาก ${withPeople(amount(r.before, false))}`, `${who} ${r.change < 0 ? 'down' : 'up'} ${size} to about ${amount(r.after, true)}, from ${amount(r.before, false)}`);
     return card({eyebrow: `${yearsWord(year)} · ${spanText(year)}`, tag: projectedTag(), number: share(r.share), headline: esc(headline), copy: [
-      range ? L(`น่าจะอยู่ระหว่าง ${esc(range)}`, `Likely between ${esc(range).replace('–', ' and ')}`) : '', [same, rank].filter(Boolean).join(' · '),
-      r.jumped ? L(`<b>ใช้อย่างระวัง</b> ทะเบียนที่นี่เคยเปลี่ยนเกิน 3% ในปีเดียว ตัวเลขจึงพลาดได้มากกว่าที่อื่น`, `<b>Use with care:</b> the register here once moved over 3% in a year, so the figure can miss by more than elsewhere`) : '']});
+      range ? L(`น่าจะอยู่ระหว่าง ${esc(range)}`, `Likely between ${esc(range).replace('–', ' and ')}`) : '', [same, rank].filter(Boolean).join(' · ')]});
   }
   const left = c.years.seams(at).filter(s => year < s.before), apart = left.map(s => apartText(c, s));
   return card({eyebrow: `${yearsWord(year)} · ${spanText(year)} · ${L('ตัวเลขจริง', 'actual')}`, number: share(r.share), headline: r.change === 0 ? L(`${who}เท่าเดิม ${num(r.after)} คน`, `${who}: no change, ${num(r.after)}`)
@@ -287,11 +287,10 @@ function moversSection(c) {
     const rows = c.children.map(id => ({id, v: c.readings.of(id, c.group, SPAN.base).value})).filter(r => r.v !== null).sort((a, b) => b.v - a.v), top = rows[0]?.v || 1;
     return section(L(`${noun}ที่มี${GROUP_WORDS[c.group].who}มากที่สุด`, `The ${noun} with the most ${GROUP_WORDS[c.group].who}`), `${levels}<ol class="bar-list">${rows.slice(0, 8).map(r => `<li><button type="button" class="bar-row" data-action="open" data-id="${esc(r.id)}"><span class="bar-name">${c.areas.html(r.id)}</span><span class="bar-track"><span class="bar-fill" style="width:${(r.v / top * 100).toFixed(1)}%"></span></span><span class="bar-value data-number">${num(r.v)}</span></button></li>`).join('')}</ol>${all}`);
   }
-  const rows = c.children.map(id => c.readings.of(id, c.group, c.year)).filter(r => r.change !== undefined).map(r => ({id: r.at, name: c.areas.html(r.at), base: r.before, value: r.after, moved: r.jumped && ahead, unsure: ahead && r.clear === false}));
+  const rows = c.children.map(id => c.readings.of(id, c.group, c.year)).filter(r => r.change !== undefined).map(r => ({id: r.at, name: c.areas.html(r.at), base: r.before, value: r.after, unsure: ahead && r.clear === false}));
   if (!rows.length) return section(L('ที่ไหนเพิ่มและลดมากที่สุด', 'Where the number rises and falls most'), `${levels}<p class="hint">${L('ยังไม่มีพื้นที่ย่อยที่แสดงได้ เพราะทะเบียนเปลี่ยนเร็วผิดปกติ หรือคนน้อยเกินไป', 'No area inside can be shown yet: the register changed unusually fast, or there are too few people.')}</p>`);
   const ranked = moversOf(rows), hidden = c.children.length - rows.length;
-  const notes = [L('เรียงตามจำนวนคน', 'Ordered by people'), hidden ? L(`ไม่รวม ${num(hidden)} พื้นที่ที่ไม่แสดง`, `${num(hidden)} areas without a figure are left out`) : '',
-    [...ranked.up, ...ranked.down].some(r => r.moved) ? L('† ทะเบียนเคยเปลี่ยนเกิน 3% ในปีเดียว ตัวเลขพลาดได้มาก', '† its register once moved over 3% in a year, so it can miss by a lot') : ''];
+  const notes = [L('เรียงตามจำนวนคน', 'Ordered by people'), hidden ? L(`ไม่รวม ${num(hidden)} พื้นที่ที่ไม่แสดง`, `${num(hidden)} areas without a figure are left out`) : ''];
   return section(L('ที่ไหนเพิ่มและลดมากที่สุด', 'Where the number rises and falls most'), `${levels}<div class="movers-grid">${moversHtml(ranked, LANG_ID, ahead)}</div>${all}`, {note: notes.filter(Boolean).join(' · '), id: 'movers'});
 }
 

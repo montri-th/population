@@ -121,11 +121,11 @@ test('the method works the open area through: a birth year one year older, the n
   assert.match(plain(tray('KKN/S/400114', 'method')), /5 ปีล่าสุด/, 'a subdistrict takes five base years');
 });
 
-test('nationwide lists rank by people and mark the registers that jumped', () => {
+test('nationwide lists rank by people and leave out the districts whose register jumped', () => {
   const words = plain(tray('TH', 'areas', {scope: 'district'}));
-  assert.match(words, /15 อันดับที่เพิ่มและลดมากที่สุด จาก 928 เขตและอำเภอ นับเป็นจำนวนคน · † ทะเบียนเคยเปลี่ยนเกิน 3%/);
-  assert.match(words, /นิคมพัฒนา †/);
-  assert.ok(!/บางละมุง †/.test(words), 'its jump was a part counted elsewhere before');
+  assert.match(words, /15 อันดับที่เพิ่มและลดมากที่สุด จาก 919 เขตและอำเภอ นับเป็นจำนวนคน/);
+  assert.ok(!/นิคมพัฒนา|†/.test(words), 'a district without a projection is not ranked by one');
+  assert.match(words, /บางละมุง/, 'its jump was a part counted elsewhere before: it keeps its projection');
   assert.match(plain(tray('TH', 'areas', {scope: 'subdistrict'})), /จาก 7,097 แขวงและตำบล/, 'the 339 withheld are not in the list');
 });
 

@@ -72,6 +72,8 @@ export function createYears(index, national) {
 
   function addProvince(code, file) { if (!files.has(code)) files.set(code, {file, subs: Object.keys(file.areas).filter(id => kindOf(id) === 'subdistrict'), rest: Object.keys(file.areas).filter(id => file.areas[id].x)}); }
   const has = at => at === 'TH' || files.has(provinceOf(at));
+  /** A district whose register moved 3 % or more in a base year has no projection: its class misses the test (index.districtMoves). */
+  const held = at => Boolean(index.districtMoves.districts[at]);
   const fileOf = at => files.get(provinceOf(at))?.file || null;
   const membersOf = at => { const {subs} = files.get(provinceOf(at)); return kindOf(at) === 'province' ? subs : subs.filter(id => districtOf(id) === at); };
 
@@ -89,7 +91,7 @@ export function createYears(index, national) {
     if (year < SPAN.first || year > SPAN.last) return null;
     if (isModelled(year)) {
       if (at !== 'TH' && !fileOf(at)) return null;
-      if (kindOf(at) === 'subdistrict' && fileOf(at).areas[at]?.v?.length !== GROUPS.length) return null;
+      if (held(at) || (kindOf(at) === 'subdistrict' && fileOf(at).areas[at]?.v?.length !== GROUPS.length)) return null;
       return both(published(index, fileOf(at), at)[year - SPAN.base - 1]);
     }
     if (at === 'TH') return Float64Array.from(national.country.ages[year - SPAN.first]);
@@ -115,7 +117,7 @@ export function createYears(index, national) {
     if (isModelled(year)) {
       if (kind === 'province') return index.provinces[at].v.map(row => row[h]);
       if (kind === 'subdistrict') { const v = fileOf(at)?.areas[at]?.v; return v ? GROUPS.map((_, g) => v[g]?.[h] ?? null) : null; }
-      return at === 'TH' || fileOf(at) ? groupsOf(published(index, fileOf(at), at))[h] : null;
+      return at === 'TH' || (fileOf(at) && !held(at)) ? groupsOf(published(index, fileOf(at), at))[h] : null;
     }
     if (kind === 'country') return national.country.g[year - SPAN.first];
     if (kind === 'province') return national.provinces[at].g[year - SPAN.first];
@@ -152,7 +154,7 @@ export function createYears(index, national) {
   });
   /** The level or class an area is tested in: country · province · district · s1 … s5 · sp · un. */
   const testedAs = at => (kindOf(at) === 'subdistrict' ? index.classes[fileOf(at)?.areas[at]?.k]?.id ?? 'un' : kindOf(at));
-  const generationShown = (at, id) => Boolean(index.generations.shown[testedAs(at)]?.[id]) && (kindOf(at) !== 'subdistrict' || fileOf(at)?.areas[at]?.v?.length === GROUPS.length);
+  const generationShown = (at, id) => !held(at) && Boolean(index.generations.shown[testedAs(at)]?.[id]) && (kindOf(at) !== 'subdistrict' || fileOf(at)?.areas[at]?.v?.length === GROUPS.length);
   /** The 80 % range of a projected generation. */
   function generationRange(at, year, id) {
     const value = byGeneration(at, year)?.[generations.indexOf(id)], q = index.generations.bands[testedAs(at)]?.[id]?.[year - SPAN.base - 1];

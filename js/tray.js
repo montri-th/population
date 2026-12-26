@@ -29,14 +29,12 @@ const LIMIT = 60;
 const signedPeople = (v, ahead) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(ahead ? round3(v) : v))}`;
 
 // ---- areas ----
-const MOVED = L(' · † ทะเบียนเคยเปลี่ยนเกิน 3% ในปีเดียว ตัวเลขพลาดได้มาก', ' · † its register once moved over 3% in a year, so it can miss by a lot');
-/** † marks an area whose register moved over 3 % in one of the base years: its projection can miss by more. */
-const nameCell = (c, at, sub = '', moved = false) => `<span class="cmp-name">${c.areas.html(at)}${moved ? `<span aria-hidden="true"> †</span><span class="sr-only">${L(' ทะเบียนเคยเปลี่ยนเกิน 3% ในปีเดียว', ' its register moved over 3% in one year')}</span>` : ''}${sub ? `<span class="cmp-sub">${sub}</span>` : ''}</span>`;
+const nameCell = (c, at, sub = '') => `<span class="cmp-name">${c.areas.html(at)}${sub ? `<span class="cmp-sub">${sub}</span>` : ''}</span>`;
 function changeRow(c, r, {top, fill = '', sub = '', byPeople = false}) {
   const d = directionOf(r), size = byPeople ? r.change : r.share, ahead = r.kind === 'ahead';
   if (size === undefined || size === null) return `<li><button type="button" class="cmp-row" data-action="open" data-id="${esc(r.at)}">${nameCell(c, r.at, sub)}<span class="cmp-track is-none" aria-hidden="true"></span><span class="cmp-value">${esc(DIRECTION[d])}</span><span class="cmp-counts data-number">${r.before === null || r.before === undefined ? '' : num(r.before)}</span></button></li>`;
   const bar = `<i style="width:${Math.max(1.5, Math.min(100, Math.abs(size) / (size < 0 ? top.neg : top.pos) * 100)).toFixed(1)}%${fill ? `;background:${fill}` : ''}"></i>`;
-  return `<li><button type="button" class="cmp-row${d === 'unclear' ? ' is-unclear' : ''}" data-action="open" data-id="${esc(r.at)}">${nameCell(c, r.at, sub, r.jumped && ahead)}<span class="cmp-track" aria-hidden="true"><span class="cmp-half cmp-neg">${size < 0 ? bar : ''}</span><span class="cmp-half cmp-pos">${size > 0 ? bar : ''}</span></span>`
+  return `<li><button type="button" class="cmp-row${d === 'unclear' ? ' is-unclear' : ''}" data-action="open" data-id="${esc(r.at)}">${nameCell(c, r.at, sub)}<span class="cmp-track" aria-hidden="true"><span class="cmp-half cmp-neg">${size < 0 ? bar : ''}</span><span class="cmp-half cmp-pos">${size > 0 ? bar : ''}</span></span>`
     + `<span class="cmp-value data-number">${ARROW[d] ? `<span aria-hidden="true">${ARROW[d]}</span>` : ''}${esc(byPeople ? signedPeople(size, ahead) : share(size))}</span><span class="cmp-counts data-number">${num(r.before)} → ${num(ahead ? round3(r.after) : r.after)}</span></button></li>`;
 }
 function countRow(c, id, value, top, fill, sub = '') {
@@ -54,7 +52,7 @@ function areasHere(c, fills) {
   const caption = isModelled(c.year) ? L('แท่งขวา = เพิ่ม · แท่งซ้าย = ลด · ◆ = ยังไม่ชัดว่าเพิ่มหรือลด', 'Right = gain · left = loss · ◆ = too close to call')
     : L('แท่งขวา = เพิ่ม · แท่งซ้าย = ลด', 'Right = gain · left = loss');
   const shown = rows.length > LIMIT ? [...rows.slice(0, LIMIT / 2), ...rows.slice(-LIMIT / 2)] : rows;
-  return `<p class="chart-caption">${caption}${isModelled(c.year) && shown.some(r => r.jumped) ? MOVED : ''}</p><ol class="cmp-list" style="${style}">${shown.map((r, i) => `${rows.length > LIMIT && i === LIMIT / 2 ? `<li class="cmp-gap">${L(`อีก ${num(rows.length - LIMIT)} พื้นที่ดูได้ในตาราง`, `${num(rows.length - LIMIT)} more in the table`)}</li>` : ''}${changeRow(c, r, {top, fill: fills.get(r.at)?.soft ? '' : fills.get(r.at)?.fill})}`).join('')}</ol>`;
+  return `<p class="chart-caption">${caption}</p><ol class="cmp-list" style="${style}">${shown.map((r, i) => `${rows.length > LIMIT && i === LIMIT / 2 ? `<li class="cmp-gap">${L(`อีก ${num(rows.length - LIMIT)} พื้นที่ดูได้ในตาราง`, `${num(rows.length - LIMIT)} more in the table`)}</li>` : ''}${changeRow(c, r, {top, fill: fills.get(r.at)?.soft ? '' : fills.get(r.at)?.fill})}`).join('')}</ol>`;
 }
 const more = (shown, all, noun) => `<p class="hint">${L(`แสดง ${num(shown)} จาก ${num(all)} ${noun} ที่เหลือดูได้ในตาราง`, `${num(shown)} of ${num(all)} ${noun}; the rest are in the table`)}</p>`;
 
@@ -69,7 +67,7 @@ function areasNationwide(c, level) {
   const sub = r => (level === 'district' ? c.areas.html(provinceOf(r.at)) : `${c.areas.html(parentOf(r.at), {word: true})} · ${c.areas.html(provinceOf(r.at))}`);
   const block = (title, items, style) => `<div><h3 class="cmp-title">${title}</h3><ol class="cmp-list is-people" style="${style}">${items.map(r => changeRow(c, r, {top, sub: sub(r), byPeople: true})).join('')}</ol></div>`;
   return `<p class="chart-caption">${L(`${GROUP_WORDS[c.group].who} ${span}${ahead ? ' (ประมาณการ)' : ' (ตัวเลขจริง)'} · 15 อันดับที่เพิ่มและลดมากที่สุด จาก ${num(rows.length)} ${noun} นับเป็นจำนวนคน`,
-    `${GROUP_WORDS[c.group].tile}, ${span}${ahead ? ' (projection)' : ' (actual)'} · the 15 largest gains and the 15 largest losses of ${num(rows.length)} ${noun}, counted in people`)}${ahead && [...up, ...down].some(r => r.jumped) ? MOVED : ''}</p><div class="cmp-columns">${block(L('เพิ่มมากที่สุด', 'Largest gains'), up, '--neg:0fr;--pos:1fr')}${block(L('ลดมากที่สุด', 'Largest losses'), down.reverse(), '--neg:1fr;--pos:0fr')}</div>`;
+    `${GROUP_WORDS[c.group].tile}, ${span}${ahead ? ' (projection)' : ' (actual)'} · the 15 largest gains and the 15 largest losses of ${num(rows.length)} ${noun}, counted in people`)}</p><div class="cmp-columns">${block(L('เพิ่มมากที่สุด', 'Largest gains'), up, '--neg:0fr;--pos:1fr')}${block(L('ลดมากที่สุด', 'Largest losses'), down.reverse(), '--neg:1fr;--pos:0fr')}</div>`;
 }
 function areasView(c, fills) {
   const scopes = c.at === 'TH' ? [['here', L('จังหวัด', 'Provinces')], ['district', L('อำเภอทั่วประเทศ', 'Districts nationwide')], ['subdistrict', L('ตำบลทั่วประเทศ', 'Subdistricts nationwide')]] : [];
