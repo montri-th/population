@@ -1,5 +1,7 @@
 # Population review
 
+**Release 0.6.6 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
+
 Release 0.6.0 was published on 25 December 2026 after Administrative Area 0.16.0; 0.6.1 and 0.6.2 change no data file. The target URL in the product brief is the page's route on the CityMETER Pages site. Check the pinned source, shell bytes, monthly trend contract, outlines and portal file count with the commands in [README](../README.md).
 
 ## No link to GitHub (0.6.2 · cache tag 20261225-r32 · 2026-12-25)

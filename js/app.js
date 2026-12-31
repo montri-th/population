@@ -40,6 +40,8 @@ import {budgetPixelRatio, guardElevationFreeze, guardRetainedTiles, mapBudget, w
 import {buildBreadcrumb, renderBreadcrumb} from './shell/breadcrumb.js';
 import {createCodec, createNavigator} from './shell/url.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 
@@ -730,6 +732,8 @@ async function start() {
     restore(nav.read());
     applyTheme();
     wire();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: () => ({})});
     $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
     const code = provinceOf(state.at);
     if (code !== 'TH') {

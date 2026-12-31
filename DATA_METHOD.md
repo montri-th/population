@@ -236,3 +236,9 @@ The map draws the 77 provinces, the districts or the subdistricts of a province,
 - 3D raises an area by its people in the year on view, in proportion, on one scale for every year of the areas shown.
 
 Province outlines come from Administrative Area and district and subdistrict outlines from the frames the family shares in Pharmacy (`../pharmacy/data/frames/<PROVINCE>.json`), read from the sibling demos. All 7,436 subdistrict and 928 district codes match the register's. Outlines are generalised, for navigation and reading, not legal boundaries. The bilingual names of provinces and districts use the Hospital boundary index (`data/areas.json`), whose English names credit OpenGISData-Thailand (CC BY 4.0). For Wiang Kao, the English spelling is from the [Royal Society's district directory](https://www.orst.go.th/FILEROOM/CABROYINWEB/DRAWER004/GENERAL/DATA0000/00000804.PDF#page=25).
+
+## Names, links and people round a point (release 0.6.6)
+
+- **A name typed.** The list under the search box is made in the browser from the data of this page (`js/find.js`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (`data/market/names.json`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
+- **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
